@@ -157,6 +157,26 @@ Observações:
 
 > Observação: o guia do cliente descrevia o gatilho de Conversas como "lead não triado" (`unsorted.add`). O Eduardo confirmou em 20/11 que os gatilhos que mandam para a aba Conversas disparam em **Atendimento IA**. Conferir qual dos dois está ativo antes de mexer.
 
+**Webhooks de conta lidos pela API em 30/11/2026 (`GET /api/v4/webhooks`, Verificado):**
+| ID | Destino | Eventos | Criado / alterado |
+|---|---|---|---|
+| `47542208` | n8n `.../webhook/drthiago-whatsapp-kommo-sheets-conversas` | `add_unsorted` (lead de entrada adicionado), ativo | 10/11 / 16/11 |
+| `47544688` | `app.zaleagenteia.com/api/webhook/kommo-lead/...` (Zale Agente IA; token da URL não registrado) | `add_lead`, `status_lead`, ativo | 13/11 |
+
+- O webhook da **Zale** recebe todo lead novo e toda mudança de etapa da conta. **Não estava documentado; o que a Zale faz com isso não foi verificado.**
+- Confirmado: o webhook de Conversas da conta é de **lead de entrada** (`add_unsorted`).
+- **`/webhooks` não lista os webhooks de etapa do funil digital** (ex.: AGENDADO). Para provar que disparam, usar eventos: `GET /api/v4/events?filter[type][0]=lead_status_changed&filter[created_at][from]=<ts>&filter[value_after][leads_statuses][0][pipeline_id]=13296523&filter[value_after][leads_statuses][0][status_id]=108496639` (Verificado: devolve a entrada em AGENDADO com `created_by`).
+
+### 2.10 Usuários do Kommo (Verificado em 30/11/2026, `GET /api/v4/users`)
+| ID | Nome |
+|---|---|
+| `14920695` | Heloisa (responsável padrão dos leads, ver §2.6) |
+| `16045212` | Daniela |
+| `16069763` | Contour Comercial |
+| `16161388` | Diaine Fernandes |
+
+Luila e May (tags) **não aparecem como usuários**. Rodízio de atendentes: não verificado (está nos Salesbots).
+
 ## 3. Planilha Central (Verificado)
 Planilha única do cliente. Abas relevantes:
 
@@ -178,7 +198,8 @@ A conta de serviço do Google (`automations@gen-lang-client-0448992217.iam.gserv
 | `Flow \| DrThiago \| WhatsApp \| Kommo > Sheets - Registra conversas iniciadas do Instagram` | `qPWy230Z8Cw5N8Uj` | Publicado | Webhook → filtra mensagem por frases → 1 linha por telefone na aba Conversas |
 | `Flow \| DrThiago \| Geral \| Kommo > Sheets - Registra leads agendados` | `iK9iVYgAMyxVUUyU` | Publicado | Webhook de AGENDADO → busca lead/contato na API → aba Agendamentos |
 | `Flow \| DrThiago \| Geral \| Manual > Sheets - Regrava agendados sobrescritos (uso único)` | `PCyRC8FsN6p1q9Qw` | Já executado | Pode ser apagado |
-| `Flow \| DrThiago \| Lead Ads \| Manual > Kommo - Lê estrutura (uso único)` | `2cqdDHyFGAZOu0lz` | **Inativo, criado em 20/11/2026** | Só GET no Kommo: funis, etapas, campos, tags, leads recentes. **Pode ser apagado** |
+| `Flow \| DrThiago \| Geral \| Manual > Kommo - Diagnostica webhook de Agendado (leitura, uso único)` | `OCbnlcyJc6oGymSC` | **Inativo, criado em 30/11/2026** | **Usar este para diagnóstico:** 4 GET (webhooks, leads em AGENDADO, entradas em AGENDADO, usuários) |
+| `Flow \| DrThiago \| Lead Ads \| Manual > Kommo - Lê estrutura (uso único)` | `2cqdDHyFGAZOu0lz` | **Inativo, criado em 20/11/2026. Não executar: tem nós desativados de escrita (POST de lead fictício)** | Só GET no Kommo: funis, etapas, campos, tags, leads recentes. **Pode ser apagado** |
 
 ### 4.2 Data tables (Verificado)
 `Frases da Primeira Mensagem` (`R6S6DOuurjZMzzho`), `Conversas registradas (anti-duplicata)` (`rl3pVO73UzAPoMmP`), `Agendamentos registrados (anti-duplicata)` (`6EpypQN05XhKHaAw`), `Payloads do Agendado (histórico)` (`8M8KvwbZrkxyxN8B`).
@@ -241,7 +262,8 @@ Desenho proposto (aguardando confirmação):
 - [ ] Abrir os Salesbots **Distribuição** e **Entrada Thiago** (Salesbot) e documentar os passos.
 - [ ] Documentar as mensagens e **vídeos do follow-up automatizado** (§2.7.1), a partir do material que o Eduardo vai mandar pelo celular.
 - [ ] Documentar os demais bots: `LP - Dr Thiago (Beehive) 2`, `Bot Fechar Conversa Perdido` e os de follow-up por segmento.
-- [ ] Mapear os usuários do Kommo (IDs de Daniela, Heloisa, Luila e do usuário `14920695`) e como o rodízio de atendentes é feito.
+- [ ] Mapear como o rodízio de atendentes é feito (usuários já em §2.10; Luila e May não são usuários).
+- [ ] Descobrir o que o webhook da Zale (§2.9) faz com os leads.
 - [ ] Confirmar quem escreve na aba `Lead Instant Form 👥` e as 2 perguntas do formulário (colunas M e N).
 - [ ] Confirmar que URL cada webhook de Atendimento IA usa.
 - [ ] Confirmar se a fonte "Facebook" do Kommo está conectada e se cria leads por conta própria (risco de duplicar com o n8n).
@@ -250,4 +272,5 @@ Desenho proposto (aguardando confirmação):
 ## 8. Histórico
 | Data | Mudança |
 |---|---|
+| 30/11/2026 | Lidos webhooks da conta, usuários e eventos de AGENDADO; criado o fluxo de diagnóstico `OCbnlcyJc6oGymSC`. Webhook da Zale descoberto |
 | 20/11/2026 | Levantamento completo do Kommo (funis, etapas, campos, tags, amostra de leads) pelo fluxo de leitura. Criado este manual |

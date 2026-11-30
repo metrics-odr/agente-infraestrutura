@@ -2,6 +2,23 @@
 
 Atualizado em 20/11/2026. **Estado completo do Kommo: [Manual de Infraestrutura](../manual-infraestrutura-kommo-drthiago.md). Como replicar: [Manual de Implementação](../manual-implementacao-kommo.md).**
 
+## 0. Instruções para o agente (ordem do Eduardo, 30/11/2026)
+- **Eu tenho acesso ao Kommo deste cliente pelo n8n** (credencial Bearer `PmUQ0wuZMqEO5hMV`; só o nome fica aqui, o valor nunca). Quando o Eduardo perguntar se uma automação funciona ou por que o dashboard está zerado, **não parar no n8n**: verificar também o Kommo (somente GET) e só então responder.
+- **Ordem de diagnóstico de qualquer automação deste cliente:** (1) fluxo publicado? (2) data table de histórico (`8M8KvwbZrkxyxN8B`): quando chegou o último payload? (3) Kommo: houve evento depois disso? (4) planilha. A lista de execuções do n8n **não serve de prova** (ver 0.1).
+- **Fluxo de diagnóstico pronto:** [`OCbnlcyJc6oGymSC`](https://n8n.srv2164786.hstgr.cloud/workflow/OCbnlcyJc6oGymSC) (só GET, manual). Lê webhooks da conta, leads hoje em AGENDADO, entradas em AGENDADO desde uma data (editar o timestamp `filter[created_at][from]` na URL) e usuários. Executar com `execute_workflow` em modo `manual` e ler com `get_workflow_execution` + `includeData`; a saída estoura o limite, então salvar o JSON e filtrar com python.
+- **Todo o setup do cliente deve estar neste arquivo e no [manual do Kommo](../manual-infraestrutura-kommo-drthiago.md).** Se eu tiver que descobrir de novo algo que não estava registrado, registrar aqui no mesmo dia (0.1).
+- Nada de escrita no Kommo sem ordem: leads, tags e etapas só por pedido explícito. Funis da Dra Fernanda: nunca.
+
+### 0.1 O que precisei refazer em 30/11/2026 por não estar registrado
+| O que faltava | Como resolvi | Onde ficou registrado |
+|---|---|---|
+| Fluxo de leitura do Kommo reaproveitável: o único (`2cqdDHyFGAZOu0lz`) tem nós desativados de **escrita** (POST de lead fictício) e não lê webhooks nem eventos | Criei `OCbnlcyJc6oGymSC` com 4 GETs. **Usar este, não o antigo** | Instruções acima, §5 |
+| `get_data_table_rows` exige `projectId` | `srRTMbP5mWVNIiQr` | Já estava em `setup-geral.md`; reforçado aqui |
+| Retenção de execuções do n8n: ~3,5 dias (fluxos de 1 min geram ~10 mil execuções); execuções de webhook antigas somem | Provar o último evento pela data table de histórico | Instruções acima |
+| `GET /api/v4/webhooks` lista só webhooks **da conta**; o webhook de etapa (AGENDADO) não aparece | Provar o disparo pelo evento `lead_status_changed` em `GET /api/v4/events` | Manual do Kommo §2.9 |
+| Usuários do Kommo (IDs) | `GET /api/v4/users` | Manual do Kommo §2.10 |
+| `createdAt` das data tables está em UTC; `recebido_em` está em Brasília | Converter com `TZ=America/Sao_Paulo date -d @ts` | Esta nota |
+
 ## 1. Resumo
 | Item | Valor |
 |---|---|
@@ -73,6 +90,7 @@ Chave para cruzar abas: **`entity_id` = lead_id do Kommo**. Na aba Conversas, `e
 | [`Flow \| DrThiago \| WhatsApp \| Kommo > Sheets - Registra conversas iniciadas do Instagram`](https://n8n.srv2164786.hstgr.cloud/workflow/qPWy230Z8Cw5N8Uj) | `qPWy230Z8Cw5N8Uj` | `https://n8n.srv2164786.hstgr.cloud/webhook/drthiago-whatsapp-kommo-sheets-conversas` | [Kommo → Configurações → Integrações → Web hooks](https://contourculptclinique.kommo.com/settings/widgets/) (lead não triado). **Conferir se já aponta para cá e não mais para o Make** | Publicado |
 | [`Flow \| DrThiago \| Geral \| Kommo > Sheets - Registra leads agendados`](https://n8n.srv2164786.hstgr.cloud/workflow/iK9iVYgAMyxVUUyU) | `iK9iVYgAMyxVUUyU` | `https://n8n.srv2164786.hstgr.cloud/webhook/drthiago-geral-kommo-sheets-agendamentos` | [Kommo → funil digital](https://contourculptclinique.kommo.com/leads/pipeline/13296523) → etapa AGENDADO → gatilho Webhook "Quando movido para esta etapa", sem condição | Publicado e recebendo |
 | [`Flow \| DrThiago \| Lead Ads \| Sheets > Kommo - Cria lead de entrada de quem não iniciou conversa`](https://n8n.srv2164786.hstgr.cloud/workflow/ZOpMsL7IrL8w1wKo) | `ZOpMsL7IrL8w1wKo` | — (agendado a cada 1 min, lê a aba `Lead Instant Form 👥`) | Aba da Planilha Central preenchida pelo Lead Ads em tempo real | **PUBLICADO em 23/11/2026 por ordem do Eduardo.** `DATA_CORTE` = 23/11/2026 10:36 (-03:00): leads anteriores são ignorados. Regras: espera 5 min; 1 por id do Meta; **telefone comparado por DDD + últimos 8 dígitos** (ignora `+55`, máscara e o nono dígito); já tem lead no Kommo (contato confirmado pela mesma chave) ou já está na tabela de conversas registradas = não cria (só nota, quando há lead); falha real na consulta ao Kommo para o fluxo sem registrar; senão cria em Leads de entrada do funil `13296523` com a tag `Lead Ads - Recuperar` |
+| [`Flow \| DrThiago \| Geral \| Manual > Kommo - Diagnostica webhook de Agendado (leitura, uso único)`](https://n8n.srv2164786.hstgr.cloud/workflow/OCbnlcyJc6oGymSC) | `OCbnlcyJc6oGymSC` | — | Manual, só GET no Kommo | **Reutilizável para diagnóstico** (inativo). Criado em 30/11/2026 |
 | [`Flow \| DrThiago \| Geral \| Manual > Sheets - Regrava agendados sobrescritos (uso único)`](https://n8n.srv2164786.hstgr.cloud/workflow/PCyRC8FsN6p1q9Qw) | `PCyRC8FsN6p1q9Qw` | — | — | Já executado. Pode ser apagado |
 
 ### Meta Ads: campanha Lead Ads (23/11/2026)
@@ -144,11 +162,15 @@ Abrir em [Data tables](https://n8n.srv2164786.hstgr.cloud/home/datatables).
 - [ ] **Lead Ads → Kommo (fluxo `ZOpMsL7IrL8w1wKo` PUBLICADO em 23/11/2026):** ligado por ordem do Eduardo **sem** estes itens do checklist: (a) apagar à mão o lead `56589051` e o contato `53863081` de teste no Kommo; (b) conferir Kommo → Fontes → Facebook (se estiver ligada ao Form 001, o lead entra duas vezes); (c) teste com número real do Eduardo (não se sabe se algum bot manda WhatsApp). Acompanhar os primeiros leads reais na tabela de controle `EbiBgy55PbLmHgmh` e no Kommo. Ver [Manual de Infraestrutura §5](../manual-infraestrutura-kommo-drthiago.md).
 - [ ] **Campanha Lead Ads (Meta, CA 03 `1798165994636924`)**: publicada em 23/11/2026, ver §Meta Ads abaixo. Falta conferir na tela: formulário selecionado nos 2 anúncios, mídias, Instagram e "Related media" em 0. Descartar à mão no Gerenciador o rascunho `52643109978782` (a API não exclui rascunho).
 - [ ] (histórico) Lead Ads → Kommo: ver projeto em [Manual de Infraestrutura §5](../manual-infraestrutura-kommo-drthiago.md). Falta abrir os Salesbots Distribuição e Entrada Thiago e documentar o FUP com vídeos.
+- [ ] **Segurança:** o nó `Enviar Schedule ao Meta` do fluxo de Agendados tem o **token de acesso do Meta escrito no JSON** do nó. Mover para uma credencial do n8n e **trocar o token** (ficou visível numa leitura do fluxo). Não gravar o valor aqui.
+- [ ] Confirmar com o Eduardo/equipe se 4 dias sem agendamento (27 a 30/11) é normal e qual período o dashboard usa.
+- [ ] Webhook da Zale (`app.zaleagenteia.com`) na conta do Kommo: confirmar o que é (manual do Kommo §2.9).
 - [ ] Apagar o [fluxo de leitura do Kommo](https://n8n.srv2164786.hstgr.cloud/workflow/2cqdDHyFGAZOu0lz) (uso único).
 
 ## 11. Histórico de mudanças
 | Data | Mudança |
 |---|---|
+| 30/11/2026 | **Diagnóstico de agendamentos zerados:** fluxo de Agendados publicado e sem erro. Último payload 26/11 17:33 (lead 55959367). No Kommo, **nenhum lead entrou em AGENDADO depois disso** (único evento desde 26/11 17:30 é esse). O n8n não perdeu nada: não houve agendamento novo. Criado o fluxo de diagnóstico `OCbnlcyJc6oGymSC` |
 | 25/11/2026 | Fluxo Lead Ads → Kommo: no caminho do **lead que já existia** (mandou mensagem antes dos 5 min), as respostas do formulário agora vão para o campo **Queixa / Área de Interesse** (`2613405`), igual ao lead novo, em vez de nota. Lê o lead antes: campo vazio = grava o bloco; com texto = acrescenta no fim; já com o `ID Lead Ads` = não duplica. Nota removida. Publicado por ordem do Eduardo. **Ainda não testado em lead real** e leads antigos (ex.: #56739479, Sara) seguem só com a nota |
 | 23/11/2026 | Fluxo Lead Ads → Kommo: telefone normalizado (DDD + 8 dígitos) e checagem também na tabela `Conversas registradas`; corrige risco de duplicata por 9º dígito (a tabela tem números de 12 e 13 dígitos). Simulado offline e testado em execução manual (sem leads elegíveis) |
 | 23/11/2026 | Fluxo Lead Ads → Kommo **publicado** (ordem do Eduardo), `DATA_CORTE` ajustado para 23/11 10:36. Campanha Lead Ads `52643121054382` publicada na CA 03 com o formulário `DrThiago - Form 001` (`1887461179334504`). Rascunho duplicado `52643109978782` (público errado, com erro) marcado como DELETED pela API, mas ainda aparece como rascunho: descartar à mão |
