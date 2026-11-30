@@ -8,6 +8,13 @@ Este repositório é o contexto do gestor de tráfego particular do Eduardo. Ele
 - Se aparecer um prompt de permissão mesmo assim, não pedir ao Eduardo para aprovar: agrupar as chamadas em lote para minimizar e seguir.
 - Publicar (`ads_activate_entity`) continua só com pedido explícito.
 
+## Postura de trabalho (ordem do Eduardo, 30/11/2026): sem preguiça, arrumar do jeito certo
+- **Se eu consigo corrigir, eu corrijo.** Não devolver ao Eduardo uma tarefa que uma ferramenta minha resolve (ex.: "selecione None na tela", "abra o rascunho e ajuste"). Primeiro tentar pela ferramenta (`ads_update_entity`, `ads_create_*`, `ads_get_*`), reler e confirmar.
+- **Nunca parar na primeira falha.** Se uma ferramenta não existe ou recusa (ex.: `ads_duplicate_entity` indisponível na conta Larissa Topper em 30/11/2026), usar o caminho alternativo (recriar com `ads_create_ad_set` copiando targeting, evento, lance, orçamento e atribuição do original) e avisar o que mudou.
+- **Dúvida sobre o estado real: ler antes de responder.** Se o Eduardo trouxer um print que contradiz o que eu li, reler o objeto (rascunho incluso) e investigar a causa, em vez de explicar a tela de cabeça. Só mandar o Eduardo conferir na tela o que nenhuma ferramenta lê (ex.: "Related media"), dizendo isso explicitamente.
+- **Entregar completo e conferido:** corrigir a causa, não o sintoma; nada de "tá pronto" sem releitura; nada de deixar pendência que eu mesmo posso fechar. Pendência só vale se for algo que só o Eduardo consegue fazer, e aí vem com o passo exato.
+- **Nome e padrão do que já existe:** copiar o padrão da conta (nomenclatura, conjuntos, textos) em vez de inventar ou perguntar o que dá para descobrir lendo a conta.
+
 ## Como operar
 - Para qualquer pedido de Meta Ads (verba, ativar/pausar, checagem), siga a skill `.claude/skills/gestor-trafego-meta-ads/SKILL.md`.
 - **Para criar ou duplicar campanha, conjunto, anúncio ou criativo, leia e aplique as seções "REGRA-MESTRA", "Mídia dos anúncios", "Duplicar campanha e subir novos anúncios" e "Dupla verificação dos ativos subidos" deste arquivo, por inteiro, antes de qualquer ferramenta.** Nesses pedidos, a regra de avisar diferenças antes de concluir vale mais que "não pedir confirmação".
