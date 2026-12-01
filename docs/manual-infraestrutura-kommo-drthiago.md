@@ -116,6 +116,14 @@ Etapas dos demais funis do Dr Thiago (IDs completos): `Follow Up (Bot Triagem)` 
 
 **Não verificado:** o conteúdo dos Salesbots **Distribuição** e **Entrada Thiago** (se enviam mensagem, se movem de etapa ou só atribuem). Aberto como pendência (§7).
 
+
+**Verificado por eventos em 01/12/2026 (janela 17/11–01/12, funil `13296523`, via fluxo [`dTNix9KKGNyBi7IU`](https://n8n.srv2164786.hstgr.cloud/workflow/dTNix9KKGNyBi7IU), só GET; a tela do Automatize segue ilegível pela API):**
+- Entrada em **Follow-up 24h** (`108496759`): 71 eventos, **todos** vindos de Em Conversa e **todos feitos por usuário** (69 por `14920695`, 2 por `16045212`), nenhum por robô (`created_by = 0`). **Nenhuma automação move o lead para Follow-up 24h: é movimento manual** (ou de integração que usa o usuário `14920695`: não distinguível).
+- Depois de dentro, a cadeia anda sozinha (robô, `created_by = 0`): FUP 15d→20d (23), 30d→45d (79), 3d→7d (2), 7d→15d (3), 20d→30d (5), e retorno a "Respondeu Follow Up" quando o lead responde (14).
+- Atendimento IA → Em Conversa: 82 movimentos, todos por `14920695` (manual ou integração). Leads de entrada → Atendimento IA: 65, por robô.
+- **Leads parados:** Em Conversa tem leads sem atualização desde **21/10/2026**; Atendimento IA, desde **18/11/2026**. Esses nunca entram na cadeia de follow-up.
+- Conclusão: a SDR tem razão. Falta uma regra automática (ex.: Em Conversa sem resposta por X horas → Follow-up 24h). **Não criada: depende de ordem do Eduardo e do prazo X.** Conteúdo exato das regras do Automatize continua não verificado (print).
+
 ### 2.7.1 Follow-up automatizado (FUP): mensagens e vídeos (PARCIAL)
 > **Atualização 20/11/2026:** o **Drive de arquivos do Kommo** é legível pela API e os vídeos foram baixados e transcritos. Inventário, transcrições e limites em [`kommo-videos-contour-clinique.md`](kommo-videos-contour-clinique.md); roteiros padronizados para outros médicos em [`roteiros-videos-medicos.md`](roteiros-videos-medicos.md). **Ainda não localizados:** os vídeos de 0:54 (Dr Thiago) e 0:22 (Dra Fernanda) vistos no celular. **Segue sem leitura:** qual Salesbot envia qual vídeo.
 
@@ -199,6 +207,7 @@ A conta de serviço do Google (`automations@gen-lang-client-0448992217.iam.gserv
 | `Flow \| DrThiago \| Geral \| Kommo > Sheets - Registra leads agendados` | `iK9iVYgAMyxVUUyU` | Publicado | Webhook de AGENDADO → busca lead/contato na API → aba Agendamentos |
 | `Flow \| DrThiago \| Geral \| Manual > Sheets - Regrava agendados sobrescritos (uso único)` | `PCyRC8FsN6p1q9Qw` | Já executado | Pode ser apagado |
 | `Flow \| DrThiago \| Geral \| Manual > Kommo - Diagnostica webhook de Agendado (leitura, uso único)` | `OCbnlcyJc6oGymSC` | **Inativo, criado em 30/11/2026** | **Usar este para diagnóstico:** 4 GET (webhooks, leads em AGENDADO, entradas em AGENDADO, usuários) |
+| `Flow \| DrThiago \| Geral \| Manual > Kommo - Diagnostica movimentação de etapas e follow-up (leitura, uso único)` | `dTNix9KKGNyBi7IU` | **Inativo, criado em 01/12/2026** | Só GET: eventos de mudança de etapa (quem moveu), entradas em Follow-up 24h, leads mais antigos em Atendimento IA e Em Conversa |
 | `Flow \| DrThiago \| Lead Ads \| Manual > Kommo - Lê estrutura (uso único)` | `2cqdDHyFGAZOu0lz` | **Inativo, criado em 20/11/2026. Não executar: tem nós desativados de escrita (POST de lead fictício)** | Só GET no Kommo: funis, etapas, campos, tags, leads recentes. **Pode ser apagado** |
 
 ### 4.2 Data tables (Verificado)
@@ -272,5 +281,6 @@ Desenho proposto (aguardando confirmação):
 ## 8. Histórico
 | Data | Mudança |
 |---|---|
+| 01/12/2026 | Diagnóstico por eventos: entrada em Follow-up 24h é manual; leads parados em Em Conversa (desde 21/10) e Atendimento IA (desde 18/11). Criado o fluxo `dTNix9KKGNyBi7IU` |
 | 30/11/2026 | Lidos webhooks da conta, usuários e eventos de AGENDADO; criado o fluxo de diagnóstico `OCbnlcyJc6oGymSC`. Webhook da Zale descoberto |
 | 20/11/2026 | Levantamento completo do Kommo (funis, etapas, campos, tags, amostra de leads) pelo fluxo de leitura. Criado este manual |
