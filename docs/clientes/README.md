@@ -18,5 +18,6 @@ Regras:
 | `DaviBraga` | Davi Braga | A mapear | — | só em `contas.md` | Ativo |
 | `MayaMassafera` | Maya Massafera | A mapear | — | só em `contas.md` | Ativo |
 | `Agencia` | Operação do Eduardo | `Geral` | Credencial Google compartilhada | [../setup-geral.md](../setup-geral.md) | Ativo |
+| `EduardoESM` (provisório) | Eduardo ESM (operação própria) | `Diagnóstico Médico` (provisório) | 2 fluxos publicados (formulário > planilha, keep-alive do Supabase) | [eduardoesm.md](eduardoesm.md) · [guia do banco](../banco-de-dados-eduardosm.md) | Ativo |
 
-Clientes de `contas.md` ainda sem campo definido (Bitribut, Secrê, Império Médico — contas CA4 e CA6 já confirmadas em `contas.md` —, Eduardo ESM): definir o nome em PascalCase quando forem ganhar automação ou arquivo próprio.
+Clientes de `contas.md` ainda sem campo definido (Bitribut, Secrê, Império Médico — contas CA4 e CA6 já confirmadas em `contas.md`): definir o nome em PascalCase quando forem ganhar automação ou arquivo próprio.

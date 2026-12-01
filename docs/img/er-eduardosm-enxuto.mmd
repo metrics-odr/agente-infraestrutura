@@ -1,0 +1,108 @@
+---
+title: Modelo ER enxuto - EduardoSM (7 tabelas)
+---
+erDiagram
+    direction LR
+    funis ||--o{ perguntas : "tem"
+    funis ||--o{ leads : "recebe"
+    contatos ||--o{ leads : "gera"
+    contatos |o--o{ contatos : "fundido em"
+    leads ||--o{ respostas : "contem"
+    perguntas ||--o{ respostas : "respondida em"
+    contatos ||--o{ agendamentos : "tem"
+    leads |o--o{ agendamentos : "origem"
+    contatos ||--o{ vendas : "compra"
+    leads |o--o{ vendas : "origem"
+    agendamentos |o--o{ vendas : "originou"
+
+    funis {
+        bigint id PK
+        text nome
+        text slug UK "ex: diagnostico-medico"
+        text nicho "ex: medicos"
+        text url
+        boolean ativo
+        timestamptz criado_em
+    }
+
+    perguntas {
+        bigint id PK
+        bigint funil_id FK
+        int versao
+        int ordem
+        text chave "ex: especialidade"
+        text texto
+        text tipo "texto, escolha_unica, multipla"
+        jsonb opcoes "valores padronizados"
+    }
+
+    contatos {
+        bigint id PK
+        text nome
+        text email UK "padronizado"
+        text telefone UK "padronizado +55"
+        text instagram
+        text estagio "8 estagios do CRM"
+        text qualidade "ok, suspeito, spam, teste"
+        bigint fundido_em_id FK "se foi juntado a outro"
+        timestamptz criado_em
+        timestamptz atualizado_em
+    }
+
+    leads {
+        bigint id PK
+        bigint contato_id FK
+        bigint funil_id FK
+        text event_id UK "barra reenvio do mesmo envio"
+        text status_envio "concluida ou parcial"
+        text nome_informado
+        text email_informado
+        text telefone_informado
+        text qualidade "ok, suspeito, spam, teste"
+        text utm_source
+        text utm_medium
+        text utm_campaign
+        text utm_content
+        text utm_term
+        text utm_id
+        jsonb utm_outros
+        text fbclid
+        text gclid
+        text ttclid
+        text fbp
+        text fbc
+        text pagina
+        int tempo_preenchimento_s
+        jsonb payload_bruto "original, para reprocessar"
+        timestamptz criado_em
+    }
+
+    respostas {
+        bigint id PK
+        bigint lead_id FK
+        bigint pergunta_id FK
+        text valor "como veio"
+        text valor_padronizado
+    }
+
+    agendamentos {
+        bigint id PK
+        bigint contato_id FK
+        bigint lead_id FK "origem, opcional"
+        timestamptz inicio_em
+        text status "agendado, realizado, nao_compareceu, cancelado"
+        text observacoes
+        timestamptz criado_em
+    }
+
+    vendas {
+        bigint id PK
+        bigint contato_id FK
+        bigint lead_id FK "origem, opcional"
+        bigint agendamento_id FK "opcional"
+        date data_venda
+        numeric valor "BRL"
+        text produto
+        text observacoes
+        timestamptz registrado_em
+    }

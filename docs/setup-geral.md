@@ -43,20 +43,34 @@ Limitação: com o fluxo despublicado ou o servidor fora do ar, o webhook respon
 | Eduardo (`Eduardo Souto`) | [us1.make.com](https://us1.make.com) | Conector Make do claude.ai. Organização `My Organization` (376982), time `Integrações` (147372) |
 | Clientes (ex.: Thiago Virgili) | [us2.make.com](https://us2.make.com) | Não acessíveis pelo conector. Leitura pontual só com token do cliente, pelo formulário seguro de credencial (nunca pelo chat) |
 
-## 4. Credenciais salvas no ambiente da sessão do Claude
+## 4. Supabase (banco EduardoSM)
+| Item | Valor |
+|---|---|
+| Projeto | `EduardoSM` (ref `cbriazmvijhbvuxvbhrq`), região São Paulo (`sa-east-1`), organização `MetricsODR`, plano gratuito. [Abrir painel](https://supabase.com/dashboard/project/cbriazmvijhbvuxvbhrq) |
+| Uso | Banco só da operação do Eduardo (contatos, leads, funis, agendamentos e vendas). Cada cliente futuro terá banco e infraestrutura próprios |
+| Documentação | [`banco-de-dados-eduardosm.md`](banco-de-dados-eduardosm.md): modelo, regras, receitas, operação e pendências. **Ler antes de criar ou alterar tabelas, funções ou workflows que gravem no banco** |
+| Keep-alive | [Workflow n8n](https://n8n.srv2164786.hstgr.cloud/workflow/uSpzxE1lp49kL6uO) chama `keepalive()` a cada 6 horas para o plano gratuito não pausar por inatividade (7 dias) |
+| Conector no claude.ai | `Supabase` |
+| Chaves | A chave **publicável** é pública e pode ficar em página web e no n8n. A `service_role` (secreta) fica só como credencial do n8n (ainda não criada). Nunca neste repositório |
+| Outros projetos na organização | Existe o projeto `Thata` (pausado), sem relação com este banco |
+
+Limitação: no plano gratuito não há download de backup do banco; o primeiro backup dos leads é a planilha (o n8n grava nela antes). Detalhes e limites em [`banco-de-dados-eduardosm.md`](banco-de-dados-eduardosm.md) §10.
+
+## 5. Credenciais salvas no ambiente da sessão do Claude
 | Host | Para quê | Status |
 |---|---|---|
 | `us2.make.com` | Token de API do Make do Thiago (`hooks:read`) usado na migração de 15/11/2026 | **Exposto no chat: apagar no Make (Profile → API access)** |
 
-## 5. Regras do repositório
+## 6. Regras do repositório
 - Configurações e documentação (`CLAUDE.md`, `.claude/`, `docs/`) vão direto para a `main`, sem PR.
 - Cada cliente tem um arquivo em [`docs/clientes/`](clientes/README.md) criado a partir de [`clientes/_modelo.md`](clientes/_modelo.md). O inventário de ativos do n8n de cada cliente fica **só** no arquivo dele.
 - Contas de anúncios Meta (lista geral): [`contas.md`](contas.md).
 
-## 6. Histórico de mudanças do setup
+## 7. Histórico de mudanças do setup
 | Data | Mudança |
 |---|---|
 | 15/11/2026 | Conta de serviço Google criada e ligada ao n8n |
 | 15/11/2026 | Ferramentas do n8n liberadas no `.claude/settings.json` e no conector do claude.ai |
 | 16/11/2026 | Regra de append atômico no Sheets (`padrao-n8n.md` §2.7) após perda de linhas em envio simultâneo |
 | 16/11/2026 | Documentação reorganizada em `setup-geral.md` + `clientes/` |
+| 01/12/2026 | Projeto Supabase `EduardoSM` criado, com workflow de keep-alive no n8n; guia em `banco-de-dados-eduardosm.md` e cliente `EduardoESM` (provisório) em `clientes/` |

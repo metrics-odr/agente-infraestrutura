@@ -243,6 +243,7 @@ Regra de leitura:
 
 ## Documentação de setup e clientes
 - Infraestrutura comum (n8n, e-mail da conta de serviço Google, Make, credenciais): `docs/setup-geral.md`.
+- Banco de dados do Eduardo (Supabase `EduardoSM`: leads, funis, agendamentos, vendas): `docs/banco-de-dados-eduardosm.md`. Ler antes de criar ou alterar tabelas, funções ou workflows que gravem no banco; as decisões em aberto estão na seção 13.
 - Um arquivo por cliente em `docs/clientes/<cliente>.md`, com funis, contas, planilhas, webhooks, ativos do n8n, payloads, acessos, pendências e histórico. Índice: `docs/clientes/README.md`.
 - Cliente novo: copiar `docs/clientes/_modelo.md` e incluir no índice antes de criar qualquer coisa.
 - Consultar antes de configurar qualquer coisa e atualizar depois. Nunca gravar valores de tokens ou senhas, só o nome e onde estão.
