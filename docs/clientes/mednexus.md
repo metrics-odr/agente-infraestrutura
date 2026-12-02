@@ -76,7 +76,7 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 
 ## 7. Classificação "É médico?" nas conversas (01/12/2026)
 - Fluxo `o2H9aQJKauSqrcJk`, 3x ao dia. Lê a aba Conversas, pega linhas com E vazio de hoje e ontem e linhas `Aguardando` dos últimos 7 dias, busca a conversa na Umbler pelo telefone e grava só a coluna E. Nunca altera SIM, NÃO ou Finalizado.
-- Regras (por palavras-chave, **sem IA**: não há credencial de IA no n8n): NÃO = disse que não é médico ou citou outra profissão (psicólogo, dentista, nutricionista, estudante etc.); SIM = citou especialidade, CRM ou se disse médico; plano B = resposta "Você é médico?" que vem colada na 1ª mensagem do lead de formulário; Finalizado = fluxo do bot terminou, a última mensagem foi do bot e passaram 3h sem resposta; Aguardando = demais casos.
+- Regras (por palavras-chave, **sem IA**: não há credencial de IA no n8n): NÃO = disse que não é médico ou citou outra profissão (psicólogo, dentista, nutricionista, estudante etc.); SIM = citou especialidade, CRM ou se disse médico, ou o nome tem Dr/Dra/Doutor (só se a conversa não contradiz); plano B = resposta "Você é médico?" que vem colada na 1ª mensagem do lead de formulário; Finalizado = fluxo do bot terminou, a última mensagem foi do bot e passaram 3h sem resposta; Aguardando = demais casos.
 - API da Umbler: mensagens vêm de `GET /chats/{id}/relative-messages/` com `Take`, `EventAtUTC` (agora) e `Direction=1`. Sem esses parâmetros volta lista vazia. `source`: `Contact` = lead, `Bot` = fluxo, `External` = equipe.
 - Marcação mais fina que a lista de palavras (ex.: "harmonização íntima") fica em Aguardando; dá para trocar por IA quando houver credencial.
 
