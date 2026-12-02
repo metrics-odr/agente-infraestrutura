@@ -1,17 +1,17 @@
 # Eduardo ESM (operação própria)
 
 > **Nunca** gravar valores de tokens ou senhas: só o nome e o local da credencial.
-> Arquivo criado em 01/12/2026, **depois** de os ativos já existirem (o `padrao-n8n.md` pede criar antes). O nome do campo `Cliente` e o nome do funil abaixo são **provisórios**, até o Eduardo confirmar.
+> Arquivo criado em 01/12/2026, **depois** de os ativos já existirem (o `padrao-n8n.md` pede criar antes). Em 02/12/2026 os ativos foram renomeados para o padrão (`EduardoESM`, funil `Diagnóstico Médico`) e organizados na pasta do cliente.
 
-Atualizado em 01/12/2026.
+Atualizado em 02/12/2026.
 
 ## 1. Resumo
 | Item | Valor |
 |---|---|
-| Campo `Cliente` no padrão | `EduardoESM` (**provisório, a confirmar**). Os ativos de hoje usam `ESM`, fora do padrão |
+| Campo `Cliente` no padrão | `EduardoESM` |
 | Status | Ativo |
-| Funis | `Diagnóstico Médico` (nome provisório: confirmar o nome usado nas campanhas) |
-| Pasta no n8n | Nenhuma (raiz do projeto pessoal) |
+| Funis | `Diagnóstico Médico` (conferir se é o nome usado nas campanhas, quando elas forem mapeadas) |
+| Pasta no n8n | `EduardoESM` (`rDiKOZX9TVZSvgsM`) |
 | Briefing | — |
 | Contatos | Eduardo Mezzavilla (dono) |
 | Banco de dados | Supabase `EduardoSM`: guia em [`../banco-de-dados-eduardosm.md`](../banco-de-dados-eduardosm.md) |
@@ -24,11 +24,11 @@ Atualizado em 01/12/2026.
 | Origem do lead | Anúncio ou e-mail → formulário no site → conversa no WhatsApp → Diagnóstico de Tráfego Gratuito. Público: médico dono de consultório ou clínica |
 | Métrica principal | Formulário concluído (lead). Agendamento e venda ainda sem registro estruturado |
 | Campanhas Meta | A mapear |
-| Página | [metodo-odr.vercel.app/eduardo/diagnostico-medico](https://metodo-odr.vercel.app/eduardo/diagnostico-medico) (código em [`metrics-odr/sites`](https://github.com/metrics-odr/sites), pasta `eduardo/diagnostico-medico`) |
-| Fluxos n8n | `Flow \| ESM \| Diagnóstico Médico \| Formulário > Sheets - Registra lead do diagnóstico` |
+| Página | [metodo-odr.vercel.app/eduardo/diagnostico-medico](https://metodo-odr.vercel.app/eduardo/diagnostico-medico) (código no repositório do site, [`metrics-odr/agente-webdesigner`](https://github.com/metrics-odr/agente-webdesigner), antes `sites`, pasta `eduardo/diagnostico-medico`) |
+| Fluxos n8n | `Flow \| EduardoESM \| Diagnóstico Médico \| Formulário > Sheets + Supabase - Registra lead do diagnóstico` |
 | Abas da planilha | `Leads Diagnóstico Médico` |
 | Aviso | E-mail para `eduardomezzavilla@gmail.com` a cada lead gravado (assunto `NOVO LEAD 💌`; HTML; corpo: Nome, Email, Telefone clicável (abre `wa.me/<dígitos>`), bloco "Respostas do Formulário" (campos preenchidos) e bloco "UTMs" (`utm_source`, `utm_campaign`, `utm_medium`, `utm_term`, `utm_content` preenchidos). Todo texto vindo do formulário é escapado). Depois do envio, o nó `Marcar e-mail como importante` aplica `IMPORTANT`, `STARRED` e `CATEGORY_PERSONAL` |
-| Regras | Exige nome, e-mail e WhatsApp (senão responde 400). Sem anti-duplicata na planilha. Data no fuso America/Sao_Paulo. CORS liberado só para `metodo-odr.vercel.app`. Grava todos os UTMs (`utm_*` extras vão em `utm_outros`) |
+| Regras | Exige nome, e-mail, WhatsApp e `event_id` (senão responde 400). O payload bruto é guardado numa data table **antes** de processar. Grava primeiro na planilha (1º backup) e depois no Supabase (função `registrar_lead`); falha no Supabase **não** derruba a resposta 200 (fica no histórico como `planilha_ok_supabase_falhou`); falha na planilha responde 500. Sem anti-duplicata na planilha (reenvio com o mesmo `event_id` não duplica no banco, mas duplica a linha na planilha). Data no fuso America/Sao_Paulo. CORS liberado só para `metodo-odr.vercel.app`. Grava todos os UTMs (`utm_*` extras vão em `utm_outros`) |
 
 ## 3. Contas e sistemas
 ### 3.1 Meta Ads
@@ -60,11 +60,13 @@ Chave para cruzar com o banco: `event_id` (e-mail e WhatsApp, padronizados).
 ### Fluxos
 | Nome | ID | Webhook de produção | Onde está configurado na origem | Status |
 |---|---|---|---|---|
-| `Flow \| ESM \| Diagnóstico Médico \| Formulário > Sheets - Registra lead do diagnóstico` | [`RFRgytKwUZ31zHml`](https://n8n.srv2164786.hstgr.cloud/workflow/RFRgytKwUZ31zHml) | `https://n8n.srv2164786.hstgr.cloud/webhook/esm-diagnostico-medico-leads-7f3a9c1e5b2d` | Constante `ENDPOINT` em `eduardo/diagnostico-medico/app.js` (repositório `sites`) | Publicado |
-| `Flow \| ESM \| Infra \| Agenda > Supabase - Mantém projeto EduardoSM ativo` | [`uSpzxE1lp49kL6uO`](https://n8n.srv2164786.hstgr.cloud/workflow/uSpzxE1lp49kL6uO) | — (agendado, a cada 6 horas) | Chama a função `keepalive()` do Supabase pela API; usa a chave **publicável** (pública por natureza) no próprio nó | Publicado |
+| `Flow \| EduardoESM \| Diagnóstico Médico \| Formulário > Sheets + Supabase - Registra lead do diagnóstico` | [`RFRgytKwUZ31zHml`](https://n8n.srv2164786.hstgr.cloud/workflow/RFRgytKwUZ31zHml) | `https://n8n.srv2164786.hstgr.cloud/webhook/eduardoesm-diagnostico-medico-formulario-sheets-supabase-leads-9c4e1a7b3d20` (o caminho antigo `esm-diagnostico-medico-leads-...` responde 404) | Constante `ENDPOINT` em `eduardo/diagnostico-medico/app.js` (repositório do site) | Publicado |
+| `Flow \| EduardoESM \| Geral \| Agendado > Supabase - Mantém projeto ativo` | [`uSpzxE1lp49kL6uO`](https://n8n.srv2164786.hstgr.cloud/workflow/uSpzxE1lp49kL6uO) | — (agendado, a cada 6 horas) | Chama a função `keepalive()` do Supabase pela API; usa a chave **publicável** (pública por natureza) no próprio nó | Publicado |
 
 ### Data tables
-Nenhuma. Falta criar o histórico de payload bruto (ver pendências).
+| Nome | ID | Colunas | Para quê |
+|---|---|---|---|
+| `Table \| EduardoESM \| Diagnóstico Médico \| Webhooks recebidos (histórico)` | `tDpXcSN2enO1wS4x` | `evento_id` (= `event_id` do formulário), `origem`, `status` (`recebido`, `gravado`, `planilha_ok_supabase_falhou`, `erro`), `detalhe`, `recebido_em`, `processado_em`, `payload` (JSON bruto) | Guarda o envio bruto antes de processar (`padrao-n8n.md` §2.7) e o resultado de cada gravação |
 
 ### Credenciais
 | Nome | Onde fica | Status |
@@ -72,7 +74,7 @@ Nenhuma. Falta criar o histórico de payload bruto (ver pendências).
 | `Cred \| ESM \| Google Service Account account` (`6deuhYvp4Sfr43Qc`; é a credencial compartilhada de [`../setup-geral.md`](../setup-geral.md) §2) | [Credenciais do n8n](https://n8n.srv2164786.hstgr.cloud/home/credentials) | Ativa |
 | `Cred \| Agencia \| Gmail OAuth2 - eduardomezzavilla` (`TRtdTglt3AxFjZcR`, tipo Gmail OAuth2 API). Usada pelo nó de e-mail de lead novo. Cliente OAuth no Google Cloud: projeto `DataAnalysis`, Google Auth Platform, app em produção. Se o Google revogar o acesso, refazer "Sign in with Google" nessa credencial | [Credenciais do n8n](https://n8n.srv2164786.hstgr.cloud/home/credentials) | Ativa |
 | Credencial genérica `Google account` (Google OAuth2 API, criada por engano em 01/12/2026) | Mesma lista | **Sem uso: pode apagar** |
-| Chave `service_role` do Supabase | Ainda não criada no n8n: será necessária quando o workflow passar a gravar no banco | Pendente |
+| Token da função `registrar_lead` (guardado no Supabase, schema `private`, tabela `segredos`) | Está escrito **no nó `Registrar no Supabase`** do workflow do formulário (não está neste repositório). O n8n não tinha credencial do Supabase e não dá para criar credencial pelas ferramentas | **Mover para uma credencial do n8n** |
 
 ## 6. Payloads conhecidos
 **Formulário → webhook** (`POST`, `Content-Type: application/json`, confirmado com envio real de teste em 01/12/2026):
@@ -95,12 +97,14 @@ Nenhuma. Falta criar o histórico de payload bruto (ver pendências).
 
 - `investimento` vem `null` quando a pessoa responde "Ninguém, ainda não invisto" (a pergunta é pulada).
 - `utm` traz qualquer parâmetro `utm_*` presente no link, mais `fbclid`, `gclid` e `ttclid`.
-- Respostas do webhook: `200 {"ok":true}`, `400` (nome, e-mail ou WhatsApp vazio) e `500` (falha ao gravar na planilha). O navegador só lê a resposta se a origem for `https://metodo-odr.vercel.app`.
+- Respostas do webhook: `200 {"ok":true}` (planilha gravada; o Supabase pode ter falhado, ver o histórico), `400` (nome, e-mail, WhatsApp ou `event_id` vazio) e `500` (falha ao gravar na planilha). O navegador só lê a resposta se a origem for `https://metodo-odr.vercel.app`.
 
 ## 7. Como testar sem sujar dados reais
 - Preencher o formulário com nome `TESTE ...` e e-mail `teste@exemplo.com`, ou enviar o JSON acima por `curl`.
-- Depois, **apagar a linha de teste** na aba `Leads Diagnóstico Médico` (limpar o intervalo da linha). Quando o banco existir, marcar o lead com `qualidade = 'teste'`.
-- Em 01/12/2026 foram feitos 2 testes (um por `curl`, um pelo navegador) e as linhas foram removidas.
+- Nome começando com `TESTE` ou e-mail `@exemplo.com` fazem a função `registrar_lead` marcar o lead como `qualidade = 'teste'` automaticamente.
+- Depois, **apagar a linha de teste** em três lugares: aba `Leads Diagnóstico Médico` (limpar o intervalo da linha), tabelas `leads`/`contatos` do Supabase (`delete ... where event_id like 'TESTE%'` ou pelo e-mail de teste) e a linha na data table de histórico (não há ferramenta de apagar linha: apagar à mão no n8n).
+- Cada teste completo dispara o e-mail `NOVO LEAD` para o Eduardo.
+- Em 01/12/2026 foram feitos 2 testes; em 02/12/2026, os testes do banco e do fluxo (2 linhas de teste continuam na data table de histórico: `TESTE E2E Claude` e `TESTE-FALHA-SUPABASE`).
 
 ## 8. Acessos
 | Data | O quê | Com quem / qual conta |
@@ -112,10 +116,14 @@ Nenhuma. Falta criar o histórico de payload bruto (ver pendências).
 Abas antigas da planilha (`Leads`, `Pesquisa`, `TypeBot`, `CRM`, `Vendas`): origem e automações **não verificadas**. O formulário atual não escreve nelas.
 
 ## 10. Pendências
-- [ ] Confirmar o campo `Cliente` (proposta: `EduardoESM`) e o nome do `Funil`; **renomear** os dois workflows para o padrão `Flow | <Cliente> | <Funil> | <Origem> > <Destino> - <Ação>` (o de keep-alive usa `Agendado` como origem) e **criar a pasta** no n8n, se for o caso.
-- [ ] Guardar o **payload bruto** do formulário numa data table de histórico antes de gravar na planilha (`padrao-n8n.md` §2.7); hoje, com o workflow despublicado ou o n8n fora do ar, o envio se perde.
-- [ ] Gravar o lead também no Supabase (depende das decisões da seção 13 do [guia do banco](../banco-de-dados-eduardosm.md)).
-- [ ] Corrigir o `event_id` do formulário: hoje é gerado a cada tentativa de envio; deve ser gerado uma vez por sessão.
+- [x] Workflows renomeados para o padrão, movidos para a pasta `EduardoESM` e caminho do webhook padronizado (02/12/2026).
+- [x] Payload bruto guardado numa data table antes de processar (02/12/2026). Com o workflow despublicado ou o n8n fora do ar o envio ainda se perde (limitação do n8n).
+- [x] Lead gravado também no Supabase, pela função `registrar_lead` (02/12/2026). Decisões ainda abertas na seção 13 do [guia do banco](../banco-de-dados-eduardosm.md).
+- [x] `event_id` do formulário agora é gerado uma vez por sessão (02/12/2026).
+- [ ] **Mover o token** da função `registrar_lead` do nó `Registrar no Supabase` para uma credencial do n8n.
+- [ ] Renomear a credencial `Cred | ESM | Google Service Account account` para `Cred | Agencia | Google SA - automations` (à mão em Credenciais; sem ferramenta).
+- [ ] A planilha duplica a linha se o mesmo envio chegar duas vezes (o banco não); avaliar anti-duplicata por `event_id`.
+- [ ] Apagar à mão as 2 linhas de teste da data table de histórico.
 - [ ] Barreira anti-robô (Turnstile ou token) no webhook, antes de divulgar o link em escala.
 - [ ] Mapear campanhas Meta, pixel e Instagram do funil.
 - [ ] Alerta quando o keep-alive do Supabase falhar (a credencial Gmail já existe e pode ser reutilizada).
@@ -133,3 +141,5 @@ Abas antigas da planilha (`Leads`, `Pesquisa`, `TypeBot`, `CRM`, `Vendas`): orig
 | 02/12/2026 | E-mail passou a HTML com telefone clicável no WhatsApp, respostas do formulário e UTMs; nó `Marcar e-mail como importante` (importante + estrela + aba Principal). Credencial Gmail **não tem escopo para filtros** (403 `ACCESS_TOKEN_SCOPE_INSUFFICIENT`): o filtro "nunca spam" é manual no Gmail. Fluxo [`N4flgxSrT1vUJ4G1`](https://n8n.srv2164786.hstgr.cloud/workflow/N4flgxSrT1vUJ4G1) (uso único, inativo) ficou sem efeito e pode ser apagado |
 | 01/12/2026 | Projeto Supabase `EduardoSM` criado; função `keepalive()` e workflow de keep-alive (a cada 6 horas) publicados |
 | 01/12/2026 | Guia do banco criado em [`../banco-de-dados-eduardosm.md`](../banco-de-dados-eduardosm.md) |
+| 02/12/2026 | **Banco criado no Supabase**: 7 tabelas (`funis`, `perguntas`, `contatos`, `leads`, `respostas`, `agendamentos`, `vendas`), função `registrar_lead` (normalização, dedup por e-mail/telefone, fusão de contatos, qualidade), funil `diagnostico-medico` com 10 perguntas e a pergunta `acompanhamento` na versão 2 (opções mudaram no formulário). RLS ligada, sem acesso público às tabelas |
+| 02/12/2026 | Workflow do formulário reescrito: data table de histórico (`tDpXcSN2enO1wS4x`), gravação no Supabase depois da planilha, marcação do resultado no histórico, `event_id` obrigatório; renomeado, movido para a pasta `EduardoESM` e com novo caminho de webhook. Aviso por e-mail mantido. Keep-alive renomeado para o padrão. Site atualizado (novo `ENDPOINT` e `event_id` por sessão) e publicado em produção. Testado de ponta a ponta (planilha, histórico e banco) e o caminho de falha do Supabase; testes apagados |

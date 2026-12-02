@@ -49,10 +49,12 @@ Limitação: com o fluxo despublicado ou o servidor fora do ar, o webhook respon
 | Projeto | `EduardoSM` (ref `cbriazmvijhbvuxvbhrq`), região São Paulo (`sa-east-1`), organização `MetricsODR`, plano gratuito. [Abrir painel](https://supabase.com/dashboard/project/cbriazmvijhbvuxvbhrq) |
 | Uso | Banco só da operação do Eduardo (contatos, leads, funis, agendamentos e vendas). Cada cliente futuro terá banco e infraestrutura próprios |
 | Documentação | [`banco-de-dados-eduardosm.md`](banco-de-dados-eduardosm.md): modelo, regras, receitas, operação e pendências. **Ler antes de criar ou alterar tabelas, funções ou workflows que gravem no banco** |
-| Keep-alive | [Workflow n8n](https://n8n.srv2164786.hstgr.cloud/workflow/uSpzxE1lp49kL6uO) chama `keepalive()` a cada 6 horas para o plano gratuito não pausar por inatividade (7 dias) |
+| Keep-alive | [Workflow n8n](https://n8n.srv2164786.hstgr.cloud/workflow/uSpzxE1lp49kL6uO) (`Flow \| EduardoESM \| Geral \| Agendado > Supabase - Mantém projeto ativo`) chama `keepalive()` a cada 6 horas para o plano gratuito não pausar por inatividade (7 dias) |
+| Tabelas | Criadas em 02/12/2026: `funis`, `perguntas`, `contatos`, `leads`, `respostas`, `agendamentos`, `vendas`. RLS ligada e sem política: a chave pública não lê nenhuma. Os leads entram pela função `registrar_lead` (ver o guia) |
 | Conector no claude.ai | `Supabase` |
-| Chaves | A chave **publicável** é pública e pode ficar em página web e no n8n. A `service_role` (secreta) fica só como credencial do n8n (ainda não criada). Nunca neste repositório |
+| Chaves | A chave **publicável** é pública e pode ficar em página web e no n8n. O n8n chama `registrar_lead` com a publicável **mais um token** guardado no schema `private` do banco; esse token está hoje escrito no nó `Registrar no Supabase` do workflow do formulário (a mover para uma credencial). A `service_role` não foi criada no n8n. Nunca neste repositório |
 | Outros projetos na organização | Existe o projeto `Thata` (pausado), sem relação com este banco |
+| Outras migrações no banco | `form_analytics` (tabelas `form_events` e `dashboard_admins`, função `track_event`) foi criada por outra sessão em 02/12/2026 e **não está documentada aqui nem no guia**: ler as migrações antes de mexer |
 
 Limitação: no plano gratuito não há download de backup do banco; o primeiro backup dos leads é a planilha (o n8n grava nela antes). Detalhes e limites em [`banco-de-dados-eduardosm.md`](banco-de-dados-eduardosm.md) §10.
 
@@ -74,3 +76,4 @@ Limitação: no plano gratuito não há download de backup do banco; o primeiro 
 | 16/11/2026 | Regra de append atômico no Sheets (`padrao-n8n.md` §2.7) após perda de linhas em envio simultâneo |
 | 16/11/2026 | Documentação reorganizada em `setup-geral.md` + `clientes/` |
 | 01/12/2026 | Projeto Supabase `EduardoSM` criado, com workflow de keep-alive no n8n; guia em `banco-de-dados-eduardosm.md` e cliente `EduardoESM` (provisório) em `clientes/` |
+| 02/12/2026 | Tabelas e funções do banco EduardoSM criadas; workflows do Supabase renomeados para `EduardoESM` e movidos para a pasta do cliente |

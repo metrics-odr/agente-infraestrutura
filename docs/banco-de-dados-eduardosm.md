@@ -4,24 +4,29 @@ Guia de uso, ajuste e implementação futura do banco próprio do Eduardo (leads
 
 > **Segurança:** nunca gravar aqui o valor de chaves, senhas ou tokens, só o nome e o local. A chave `service_role` e o token de acesso pessoal do Supabase ficam só nas credenciais do n8n. Regra do [`CLAUDE.md`](../CLAUDE.md).
 
-Atualizado em 01/12/2026.
+Atualizado em 02/12/2026.
 
 ---
 
 ## 1. Estado atual e como usar este guia
 
-Hoje o banco só tem a infraestrutura de keep-alive: as 7 tabelas de negócio estão **desenhadas, mas ainda não foram criadas**.
+Desde 02/12/2026 as 7 tabelas de negócio **existem** e o formulário grava nelas: cada envio vai para a planilha e, em seguida, para o banco, pela função `registrar_lead`. Agendamentos e vendas já têm tabela, mas ainda não têm fluxo que as preencha.
 
 | Item | Estado |
 |---|---|
 | Projeto Supabase `EduardoSM` (região São Paulo, plano gratuito) | Criado e ativo: [painel](https://supabase.com/dashboard/project/cbriazmvijhbvuxvbhrq) |
-| Tabela `keepalive_ping` e função `keepalive()` | Criadas e funcionando |
-| Workflow n8n de keep-alive (a cada 6 horas) | Publicado: [abrir](https://n8n.srv2164786.hstgr.cloud/workflow/uSpzxE1lp49kL6uO) |
-| Tabelas `contatos`, `leads`, `funis`, `perguntas`, `respostas`, `agendamentos`, `vendas` | Desenhadas, não criadas |
-| Formulário Diagnóstico Médico até a planilha | No ar: [formulário](https://metodo-odr.vercel.app/eduardo/diagnostico-medico) · [workflow](https://n8n.srv2164786.hstgr.cloud/workflow/RFRgytKwUZ31zHml) |
-| Gravação do formulário no Supabase | Ainda não existe |
+| Tabelas `funis`, `perguntas`, `contatos`, `leads`, `respostas`, `agendamentos`, `vendas` | **Criadas** em 02/12/2026, com RLS ligada |
+| Funil `diagnostico-medico` e suas 10 perguntas | Cadastrados (a pergunta `acompanhamento` está na versão 2) |
+| Função `registrar_lead` e funções de tratamento (schema `private`) | Criadas e testadas |
+| Tabela `keepalive_ping` e função `keepalive()` + workflow de keep-alive (6 em 6 horas) | Funcionando: [workflow](https://n8n.srv2164786.hstgr.cloud/workflow/uSpzxE1lp49kL6uO) |
+| Formulário até a planilha e o banco | No ar: [formulário](https://metodo-odr.vercel.app/eduardo/diagnostico-medico) · [workflow](https://n8n.srv2164786.hstgr.cloud/workflow/RFRgytKwUZ31zHml) |
+| Histórico do payload bruto (data table do n8n) | Criado: `Table \| EduardoESM \| Diagnóstico Médico \| Webhooks recebidos (histórico)` |
+| Registro de agendamentos e vendas | Só as tabelas; falta o fluxo |
+| Migração do histórico das planilhas | Não feita (aguarda a confirmação da lista) |
 
-As seções 2 a 5 explicam o modelo, as 6 a 8 trazem receitas e consultas, e as 9 a 12 cobrem segurança e operação. Os trechos de SQL são exemplos com os nomes propostos e **ainda não foram executados**: conferir os nomes reais antes de rodar. O que depende de decisão do Eduardo está marcado com **[a confirmar]** e listado na seção 13.
+As seções 2 a 5 explicam o modelo, as 6 a 8 trazem receitas e consultas, e as 9 a 12 cobrem segurança e operação. Os trechos de SQL das receitas e consultas são exemplos com os nomes reais das tabelas, mas **não foram todos executados**: testar antes de depender deles. O que continua dependendo de decisão do Eduardo está marcado com **[a confirmar]** e listado na seção 13.
+
+Outras sessões também mexem neste projeto: a migração `form_analytics` (tabelas `form_events`, `dashboard_admins` e função `track_event`) **não foi feita por este guia** e não está descrita aqui. Conferir `list_migrations` antes de qualquer mudança.
 
 ---
 
@@ -59,13 +64,13 @@ flowchart LR
     S --> R["Consultas SQL<br/>relatórios (só qualidade = ok)"]
 ```
 
-Hoje o fluxo termina na planilha: a gravação no Supabase e o registro de vendas e agendamentos ainda serão construídos. **Planejado:** se o Supabase falhar, o formulário continua funcionando e a planilha guarda o lead.
+O fluxo já grava na planilha e no Supabase. Antes de processar, o n8n guarda o envio bruto numa data table; se o Supabase falhar, o formulário continua respondendo 200, a planilha guarda o lead e o histórico registra `planilha_ok_supabase_falhou` com o motivo. O registro de vendas e agendamentos ainda será construído.
 
 ---
 
 ## 4. As 7 tabelas
 
-Sete tabelas guardam tudo, e **toda linha de toda tabela tem um `id` próprio e único**, gerado pelo banco e nunca reaproveitado. O tipo do id (número sequencial ou UUID) é **[a confirmar]**; este guia assume número sequencial.
+Sete tabelas guardam tudo, e **toda linha de toda tabela tem um `id` próprio e único**, gerado pelo banco e nunca reaproveitado. O id é um número sequencial (`bigint generated always as identity`): ninguém consegue digitar um id, e um id apagado não volta.
 
 | Tabela | O que guarda | Campos principais | Liga com |
 |---|---|---|---|
@@ -86,6 +91,18 @@ Sete tabelas guardam tudo, e **toda linha de toda tabela tem um `id` próprio e 
 - Agendamento e venda pertencem a um contato e podem apontar para o lead de origem; a venda também pode apontar para o agendamento que a originou.
 - Um contato juntado a outro guarda o id do que ficou em `fundido_em_id`.
 
+**Diferenças em relação ao diagrama:** `leads` ganhou `motivo_qualidade` (por que foi marcado) e `referrer`; `contatos.instagram` guarda só o usuário, sem `@`; `agendamentos.status` aceita `agendado`, `realizado`, `nao_compareceu` e `cancelado`; `contatos.estagio` aceita os 8 estágios do CRM. O `event_id` do lead é único.
+
+### Funções e acesso (criadas em 02/12/2026)
+
+| Objeto | O que faz |
+|---|---|
+| `public.registrar_lead(p_payload jsonb, p_token text)` | Chamada pelo n8n. Confere o token, ignora reenvio do mesmo `event_id`, acha ou cria o contato (mesmo e-mail ou telefone), junta contatos quando e-mail e telefone apontam para pessoas diferentes, cria o lead e as respostas (uma por pergunta; múltipla escolha, uma por opção; nome, e-mail e WhatsApp ficam no contato e no lead), marca a qualidade e guarda o `payload_bruto`. Roda numa transação, com trava para envios simultâneos |
+| `public.keepalive()` | Atualiza a linha única de `keepalive_ping`, para o plano gratuito não pausar |
+| `private.*` (schema não exposto pela API) | Funções de normalização (`norm_email`, `norm_telefone`, `norm_instagram`, `norm_nome`, `padronizar`, `contato_raiz`) e a tabela `segredos` com o token de `registrar_lead` |
+
+As tabelas de negócio não têm política de acesso e a chave pública não tem permissão sobre elas: só `registrar_lead` e `keepalive` (que exige o token) são chamáveis pela API pública. Isso foi testado com a chave publicável: sem token a chamada devolve 403, com token funciona, e todas as tabelas devolvem 401.
+
 ![Modelo entidade-relacionamento enxuto (7 tabelas)](img/er-eduardosm-enxuto.png)
 
 Código-fonte do diagrama (Mermaid): [`img/er-eduardosm-enxuto.mmd`](img/er-eduardosm-enxuto.mmd).
@@ -99,7 +116,7 @@ Estas regras definem como o banco trata cada dado; qualquer mudança futura deve
 | Regra | O que significa na prática |
 |---|---|
 | **Um id por linha** | Toda tabela tem `id` como chave primária, gerado pelo banco; nenhum workflow digita ou sobrescreve id, e um id apagado não volta |
-| **Mesmo e-mail ou telefone, mesmo contato** | Ao chegar um lead, o banco procura o e-mail e o telefone padronizados. Se achar um contato, reaproveita; se o e-mail casa com um contato e o telefone com outro, os dois são juntados (o mais antigo fica, o outro guarda `fundido_em_id`) **[a confirmar]** |
+| **Mesmo e-mail ou telefone, mesmo contato** | Ao chegar um lead, o banco procura o e-mail e o telefone padronizados. Se achar um contato, reaproveita; se o e-mail casa com um contato e o telefone com outro, os dois são juntados (o mais antigo fica, o outro guarda `fundido_em_id`). Implementado em `registrar_lead`; o e-mail ou telefone do contato juntado continua valendo e aponta para o que ficou |
 | **Lead pode repetir** | O mesmo contato pode ter vários leads, com UTMs diferentes. Cada um tem o seu id |
 | **Reenvio não duplica** | O `event_id` de cada envio é único no lead: um clique repetido ou uma nova tentativa após timeout não cria outro lead |
 | **UTM sempre bruto** | Os UTMs são guardados exatamente como chegaram; vazio vira nulo. A interpretação (canal, partes do nome da campanha) acontece em consultas, nunca na gravação |
@@ -119,7 +136,7 @@ Estas regras definem como o banco trata cada dado; qualquer mudança futura deve
 | Respostas | Casadas com as opções da pergunta sem diferenciar acento, maiúscula ou pontuação ("Sim!" vira "Sim"). O que não casa é guardado e marcado para mapeamento |
 | Datas antigas | As do formato dd/mm/aaaa entram à meia-noite, marcadas como hora desconhecida |
 
-Duas decisões ainda abertas: aceitar ou tratar como suspeito o telefone internacional, e só marcar ou corrigir e-mail com erro de digitação **[a confirmar]**. O tratamento deve rodar numa função do próprio banco, chamada pelo n8n, para que formulário, planilhas antigas e futuros funis passem pelas mesmas regras.
+Decisões adotadas por recomendação: telefone internacional é aceito e marcado como suspeito; e-mail com provável erro de digitação só é marcado. O tratamento roda na função `registrar_lead` e nas funções do schema `private`, para que formulário, planilhas antigas e futuros funis passem pelas mesmas regras. Qualidade do lead: `teste` (nome começando com TESTE/TEST, e-mail de teste ou `@exemplo.com`), `suspeito` (e-mail ou telefone inválido, telefone internacional, nome suspeito, domínio com erro de digitação, preenchimento em menos de 3 segundos) ou `ok`; o motivo fica em `leads.motivo_qualidade`.
 
 ---
 
@@ -150,6 +167,7 @@ values ('Diagnóstico Médico', 'diagnostico-medico', 'medicos',
 2. Mudou o sentido ou as opções: criar uma nova linha em `perguntas` com a **mesma `chave`** e `versao + 1`.
 3. O formulário passa a gravar na versão nova; as respostas antigas continuam ligadas à versão em que foram dadas.
 4. Nos relatórios, agrupar pela `chave`, não pelo texto.
+5. Exemplo real: em 02/12/2026 as opções de `acompanhamento` mudaram no formulário e a pergunta ganhou a versão 2; a função `registrar_lead` sempre usa a versão mais nova.
 
 ### 6.3 Adicionar um campo de rastreamento
 
@@ -334,6 +352,7 @@ O banco guarda dados pessoais de leads, então a regra é: **ninguém de fora l�
 |---|---|---|---|
 | **Publicável** (`sb_publishable_...`) | Só o que as políticas permitirem; hoje, apenas a função `keepalive()` | Pode ficar em página web e no n8n | Feita para ser pública; nunca dá acesso às tabelas |
 | **service_role** (secreta) | Tudo, ignorando as travas de acesso | Só como credencial do n8n | Nunca no repositório, no formulário, em documento ou no chat |
+| **Token de `registrar_lead`** | Autoriza chamar a função de registro pela API pública | Tabela `private.segredos` do banco e, hoje, o nó `Registrar no Supabase` do workflow (a mover para uma credencial do n8n) | Nunca no repositório; para trocar, atualizar a tabela e o nó juntos |
 | **Senha do banco e token de acesso pessoal** | Administração do projeto | Só com o Eduardo (e no n8n, se criarmos o vigia de reativação) | Nunca compartilhar; gerar de novo se vazar |
 
 ### Travas de acesso (RLS)
@@ -346,7 +365,7 @@ O banco guarda dados pessoais de leads, então a regra é: **ninguém de fora l�
 ### O que é público por natureza
 
 - **O repositório do site no GitHub está público:** nada secreto pode entrar nele.
-- **O endereço do webhook do n8n** está no código do formulário, então qualquer pessoa pode enviá-lo direto. Ele aceita requisições de navegador só do domínio do site, exige nome, e-mail e WhatsApp, e a função de registro marca spam; uma barreira anti-robô (Turnstile) ou um token **[a confirmar]** fecha o restante.
+- **O endereço do webhook do n8n** está no código do formulário, então qualquer pessoa pode enviá-lo direto. Ele aceita requisições de navegador só do domínio do site, exige nome, e-mail e WhatsApp, e a função de registro marca os leads suspeitos; uma barreira anti-robô (Turnstile) ou um token **[a confirmar]** fecha o restante.
 
 ### Boas práticas de conta
 
@@ -363,7 +382,7 @@ No plano gratuito o maior risco é o projeto **pausar por falta de atividade**; 
 ### Pausa e keep-alive
 
 - O Supabase pausa projetos gratuitos com pouca atividade no banco em 7 dias (a documentação fala em "algumas requisições por dia") e avisa o dono por e-mail cerca de uma semana antes. [Documentação oficial](https://supabase.com/docs/guides/platform/free-project-pausing).
-- O workflow `Flow | ESM | Infra | Agenda > Supabase - Mantém projeto EduardoSM ativo` ([abrir](https://n8n.srv2164786.hstgr.cloud/workflow/uSpzxE1lp49kL6uO)) chama `keepalive()` a cada 6 horas, com 3 tentativas. Se o n8n ficar mais de uma semana fora do ar, o projeto pode pausar.
+- O workflow `Flow | EduardoESM | Geral | Agendado > Supabase - Mantém projeto ativo` ([abrir](https://n8n.srv2164786.hstgr.cloud/workflow/uSpzxE1lp49kL6uO)) chama `keepalive()` a cada 6 horas, com 3 tentativas. Se o n8n ficar mais de uma semana fora do ar, o projeto pode pausar.
 - Projeto pausado: abrir o [painel do Supabase](https://supabase.com/dashboard/project/cbriazmvijhbvuxvbhrq) e clicar em **Resume project**; a restauração pelo painel vale por 90 dias. Durante a pausa, o formulário continua gravando na planilha, mas não no banco.
 
 ### Limites do plano gratuito
@@ -435,7 +454,7 @@ Quando algo falha, começar pelo histórico de execuções do workflow no n8n: e
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
 | Formulário mostra "Não consegui enviar agora" | Webhook do n8n fora do ar, workflow despublicado ou erro ao gravar na planilha | Abrir as execuções do workflow no n8n, ver o passo com erro e corrigir; a pessoa pode tentar de novo, pois o `event_id` evita duplicar |
-| Lead chegou na planilha e não no banco | Projeto pausado, ou erro na função de registro | Conferir o estado do projeto no painel (Resume project se pausado) e reenviar a partir do `payload_bruto` ou da planilha |
+| Lead chegou na planilha e não no banco | Projeto pausado, ou erro na função de registro | Procurar o `event_id` na data table de histórico do n8n (status `planilha_ok_supabase_falhou` e o motivo em `detalhe`), corrigir a causa (projeto pausado: Resume project no painel) e reenviar o payload da data table para `registrar_lead`; a planilha também guarda o lead |
 | Banco recusa gravações ("read-only transaction") | Banco passou de 500 MB | Reduzir dados ou migrar para o Pro; ver a seção 10 |
 | Dois contatos para a mesma pessoa | Telefone novo com e-mail diferente, ou número inválido que não identifica | Juntar pela receita 6.7 e avaliar criar `contato_identificadores` (seção 11) |
 | Contato sem telefone ou e-mail válido | O dado veio inválido e foi guardado só como informado no lead | Conferir `telefone_informado` e `email_informado` no lead e corrigir o contato se for o caso |
@@ -449,50 +468,51 @@ Quando algo falha, começar pelo histórico de execuções do workflow no n8n: e
 
 ## 13. Pendências e referências
 
-Antes de criar as tabelas, faltam 5 respostas do Eduardo; as demais decisões têm recomendação e valem se ele não disser o contrário.
+Em 02/12/2026 as tabelas foram criadas seguindo as recomendações abaixo. As decisões "adotadas" valem até o Eduardo dizer o contrário.
 
-### Decisões em aberto
+### Decisões
 
-| # | Decisão | Recomendação |
+| # | Decisão | Situação |
 |---|---|---|
-| 1 | Tipo do `id`: sequencial ou UUID | Sequencial, com código de prefixo nas visões (`LD-000015`) |
-| 2 | Agendamentos: de onde vêm, estados e campos | Estados: agendado, realizado, não compareceu, cancelado |
-| 3 | Vendas: campos além de data e valor, e como o Eduardo registra | Produto e observações; registro pela planilha com envio pelo n8n |
-| 4 | Estágios do CRM: manter os 8 e quem atualiza | Manter os 8, em coluna de texto no contato |
-| 5 | Migração: confirmar os 13 leads reais e o caso "gg" | Migrar os 13; decidir o "gg" |
-| 6 | E-mail e telefone apontando para contatos diferentes | Juntar automaticamente, com `fundido_em_id` |
-| 7 | Telefone internacional | Aceitar e marcar como suspeito |
-| 8 | E-mail com provável erro de digitação | Só marcar, não corrigir |
-| 9 | Barreira anti-robô no webhook (Turnstile ou token) | Adicionar antes de divulgar o link em escala |
-| 10 | `event_id` do formulário gerado uma vez por sessão | Corrigir: hoje ele muda a cada tentativa de envio |
-| 11 | Alerta quando o keep-alive falhar | Mensagem no canal que o Eduardo escolher |
+| 1 | Tipo do `id` | **Adotada:** número sequencial gerado pelo banco |
+| 2 | Agendamentos: estados e campos | **Adotada:** agendado, realizado, nao_compareceu, cancelado; de onde vêm os agendamentos continua em aberto |
+| 3 | Vendas: campos e como registrar | **Adotada** a tabela (data, valor, produto, observações); como o Eduardo registra continua em aberto |
+| 4 | Estágios do CRM | **Adotada:** os 8 estágios em coluna de texto do contato; quem atualiza continua em aberto |
+| 5 | Migração do histórico: confirmar os 13 leads reais e o caso "gg" | **Em aberto** |
+| 6 | E-mail e telefone de contatos diferentes | **Implementada:** junta automaticamente |
+| 7 | Telefone internacional | **Implementada:** aceita e marca como suspeito |
+| 8 | E-mail com provável erro de digitação | **Implementada:** só marca |
+| 9 | Barreira anti-robô no webhook (Turnstile ou token) | **Em aberto:** adicionar antes de divulgar o link em escala |
+| 10 | `event_id` gerado uma vez por sessão no formulário | **Feita** em 02/12/2026 |
+| 11 | Alerta quando o keep-alive falhar | **Em aberto** (a credencial Gmail do n8n pode ser reaproveitada) |
 
-### Pendências de padrão do repositório (apontadas ao colocar este guia aqui)
+### Pendências do que foi implementado
 
-- [ ] **Nomes no n8n fora do padrão:** os dois workflows foram criados como `Flow \| ESM \| ...`, mas o [`padrao-n8n.md`](padrao-n8n.md) pede `Flow \| <Cliente em PascalCase> \| <Funil> \| <Origem> > <Destino> - <Ação>` (fluxo agendado usa `Agendado` como origem). Falta definir o campo `Cliente` (proposta: `EduardoESM`) e o `Funil`, e renomear.
-- [ ] **Payload bruto do formulário não é guardado** antes de gravar na planilha, como pede o `padrao-n8n.md` §2.7 (hoje, com o workflow despublicado ou o n8n fora do ar, o envio se perde). Criar a data table de histórico.
+- [ ] **Mover o token de `registrar_lead`** do nó `Registrar no Supabase` para uma credencial do n8n (hoje está só no nó, fora deste repositório).
+- [ ] Renomear a credencial `Cred | ESM | Google Service Account account` para o padrão (`Cred | Agencia | Google SA - automations`): à mão em Credenciais.
+- [ ] A planilha duplica a linha se o mesmo envio chegar duas vezes (o banco não): avaliar anti-duplicata.
+- [ ] Apagar à mão as 2 linhas de teste da data table de histórico (não há ferramenta para apagar linha).
 - [ ] **Repositório público:** o `CLAUDE.md` pede manter este repositório privado, porque ele contém IDs de contas e estratégia de verba.
+- [ ] Documentar ou integrar a migração `form_analytics`, criada por outra sessão.
 
-### Ordem sugerida para implementar
+### Próximos passos sugeridos
 
-1. Responder as decisões 1 a 5.
-2. Criar as 7 tabelas, a função de tratamento e de registro, com RLS ligada.
-3. Ligar o workflow do formulário ao banco: o n8n grava primeiro na planilha e depois chama a função de registro; falha no Supabase não derruba o formulário.
-4. Migrar os leads reais do histórico.
-5. Corrigir o `event_id` (decisão 10) e adicionar a barreira anti-robô (decisão 9).
-6. Passar a registrar agendamentos e vendas.
+1. Definir como os agendamentos e as vendas serão registrados (decisões 2 a 4) e criar os fluxos.
+2. Confirmar a lista e migrar os leads reais do histórico (decisão 5), passando cada linha pela mesma função.
+3. Barreira anti-robô (decisão 9) e alerta do keep-alive (decisão 11).
 
 ### Referências
 
 | Item | Onde |
 |---|---|
 | Formulário no ar | [metodo-odr.vercel.app/eduardo/diagnostico-medico](https://metodo-odr.vercel.app/eduardo/diagnostico-medico) |
-| Código do site | [`metrics-odr/sites`](https://github.com/metrics-odr/sites) (regras de construção no `CLAUDE.md` dele) |
+| Código do site | Repositório [`metrics-odr/agente-webdesigner`](https://github.com/metrics-odr/agente-webdesigner) (antes `sites`); regras de construção no `CLAUDE.md` dele |
 | Hospedagem | Projeto `meus-sites` na Vercel, domínio `metodo-odr.vercel.app` |
 | Banco | Supabase, projeto `EduardoSM` (São Paulo), organização `MetricsODR`: [painel](https://supabase.com/dashboard/project/cbriazmvijhbvuxvbhrq) |
 | Planilha | [ESM \| Torre de Controle, aba Leads Diagnóstico Médico](https://docs.google.com/spreadsheets/d/1wPGXP5l0SjAon8VQ1vj-778l48zgn9kTAsSBtl1Xhl0/edit#gid=384080503) (27 colunas) |
-| Workflow do formulário | [`Flow \| ESM \| Diagnóstico Médico \| Formulário > Sheets - Registra lead do diagnóstico`](https://n8n.srv2164786.hstgr.cloud/workflow/RFRgytKwUZ31zHml) |
-| Workflow do keep-alive | [`Flow \| ESM \| Infra \| Agenda > Supabase - Mantém projeto EduardoSM ativo`](https://n8n.srv2164786.hstgr.cloud/workflow/uSpzxE1lp49kL6uO) |
+| Workflow do formulário | [`Flow \| EduardoESM \| Diagnóstico Médico \| Formulário > Sheets + Supabase - Registra lead do diagnóstico`](https://n8n.srv2164786.hstgr.cloud/workflow/RFRgytKwUZ31zHml) |
+| Workflow do keep-alive | [`Flow \| EduardoESM \| Geral \| Agendado > Supabase - Mantém projeto ativo`](https://n8n.srv2164786.hstgr.cloud/workflow/uSpzxE1lp49kL6uO) |
+| Histórico do payload bruto | Data table `Table \| EduardoESM \| Diagnóstico Médico \| Webhooks recebidos (histórico)` (`tDpXcSN2enO1wS4x`) |
 | Arquivo do cliente | [`clientes/eduardoesm.md`](clientes/eduardoesm.md) |
 | Padrão de nomes do n8n | [`padrao-n8n.md`](padrao-n8n.md) |
 | Pausa de projetos gratuitos | <https://supabase.com/docs/guides/platform/free-project-pausing> |
@@ -500,4 +520,4 @@ Antes de criar as tabelas, faltam 5 respostas do Eduardo; as demais decisões t�
 | Tamanho do banco | <https://supabase.com/docs/guides/platform/database-size> |
 | Lista de verificação para produção | <https://supabase.com/docs/guides/deployment/going-into-prod> |
 
-Nenhuma chave, senha ou token faz parte deste documento; ficam só nas credenciais do n8n.
+Nenhuma chave, senha ou token faz parte deste documento; ficam só no banco e nas credenciais do n8n.
