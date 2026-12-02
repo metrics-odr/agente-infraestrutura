@@ -27,7 +27,7 @@ Atualizado em 01/12/2026.
 | Página | [metodo-odr.vercel.app/eduardo/diagnostico-medico](https://metodo-odr.vercel.app/eduardo/diagnostico-medico) (código em [`metrics-odr/sites`](https://github.com/metrics-odr/sites), pasta `eduardo/diagnostico-medico`) |
 | Fluxos n8n | `Flow \| ESM \| Diagnóstico Médico \| Formulário > Sheets - Registra lead do diagnóstico` |
 | Abas da planilha | `Leads Diagnóstico Médico` |
-| Aviso | E-mail para `eduardomezzavilla@gmail.com` a cada lead gravado (assunto `Novo lead Diagnóstico Médico: <nome> (<especialidade>)`, com respostas, UTMs e link da planilha) |
+| Aviso | E-mail para `eduardomezzavilla@gmail.com` a cada lead gravado (assunto `NOVO LEAD 💌`; corpo: Nome, Email, Telefone e, se houver, `utm_source`, `utm_campaign`, `utm_medium`, `utm_term`, `utm_content`) |
 | Regras | Exige nome, e-mail e WhatsApp (senão responde 400). Sem anti-duplicata na planilha. Data no fuso America/Sao_Paulo. CORS liberado só para `metodo-odr.vercel.app`. Grava todos os UTMs (`utm_*` extras vão em `utm_outros`) |
 
 ## 3. Contas e sistemas
@@ -127,6 +127,6 @@ Abas antigas da planilha (`Leads`, `Pesquisa`, `TypeBot`, `CRM`, `Vendas`): orig
 |---|---|
 | 01/12/2026 | Formulário Diagnóstico Médico publicado em `metodo-odr.vercel.app/eduardo/diagnostico-medico` |
 | 01/12/2026 | Aba `Leads Diagnóstico Médico` criada (27 colunas) e workflow `Formulário > Sheets` publicado, com todos os UTMs |
-| 02/12/2026 | **Aviso por e-mail de lead novo** no fluxo `RFRgytKwUZ31zHml`: nó `Enviar e-mail de lead novo` (Gmail), ligado depois da gravação na planilha, em ramo paralelo com `onError: continueRegularOutput` (falha no e-mail não afeta a gravação nem o 200). Destino `eduardomezzavilla@gmail.com`, texto simples (sem HTML, por causa de conteúdo digitado no formulário). Testado com lead fictício: e-mail enviado (SENT/INBOX) e linha de teste removida |
+| 02/12/2026 | **Aviso por e-mail de lead novo** no fluxo `RFRgytKwUZ31zHml`: nó `Enviar e-mail de lead novo` (Gmail), ligado depois da gravação na planilha, em ramo paralelo com `onError: continueRegularOutput` (falha no e-mail não afeta a gravação nem o 200). Formato do corpo definido pelo Eduardo (Nome, Email, Telefone, UTMs preenchidos). Destino `eduardomezzavilla@gmail.com`, texto simples (sem HTML, por causa de conteúdo digitado no formulário). Testado com lead fictício: e-mail enviado (SENT/INBOX) e linha de teste removida |
 | 01/12/2026 | Projeto Supabase `EduardoSM` criado; função `keepalive()` e workflow de keep-alive (a cada 6 horas) publicados |
 | 01/12/2026 | Guia do banco criado em [`../banco-de-dados-eduardosm.md`](../banco-de-dados-eduardosm.md) |
