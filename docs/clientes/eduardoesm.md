@@ -27,6 +27,7 @@ Atualizado em 01/12/2026.
 | Página | [metodo-odr.vercel.app/eduardo/diagnostico-medico](https://metodo-odr.vercel.app/eduardo/diagnostico-medico) (código em [`metrics-odr/sites`](https://github.com/metrics-odr/sites), pasta `eduardo/diagnostico-medico`) |
 | Fluxos n8n | `Flow \| ESM \| Diagnóstico Médico \| Formulário > Sheets - Registra lead do diagnóstico` |
 | Abas da planilha | `Leads Diagnóstico Médico` |
+| Aviso | E-mail para `eduardomezzavilla@gmail.com` a cada lead gravado (assunto `Novo lead Diagnóstico Médico: <nome> (<especialidade>)`, com respostas, UTMs e link da planilha) |
 | Regras | Exige nome, e-mail e WhatsApp (senão responde 400). Sem anti-duplicata na planilha. Data no fuso America/Sao_Paulo. CORS liberado só para `metodo-odr.vercel.app`. Grava todos os UTMs (`utm_*` extras vão em `utm_outros`) |
 
 ## 3. Contas e sistemas
@@ -69,6 +70,8 @@ Nenhuma. Falta criar o histórico de payload bruto (ver pendências).
 | Nome | Onde fica | Status |
 |---|---|---|
 | `Cred \| ESM \| Google Service Account account` (`6deuhYvp4Sfr43Qc`; é a credencial compartilhada de [`../setup-geral.md`](../setup-geral.md) §2) | [Credenciais do n8n](https://n8n.srv2164786.hstgr.cloud/home/credentials) | Ativa |
+| `Cred \| Agencia \| Gmail OAuth2 - eduardomezzavilla` (`TRtdTglt3AxFjZcR`, tipo Gmail OAuth2 API). Usada pelo nó de e-mail de lead novo. Cliente OAuth no Google Cloud: projeto `DataAnalysis`, Google Auth Platform, app em produção. Se o Google revogar o acesso, refazer "Sign in with Google" nessa credencial | [Credenciais do n8n](https://n8n.srv2164786.hstgr.cloud/home/credentials) | Ativa |
+| Credencial genérica `Google account` (Google OAuth2 API, criada por engano em 01/12/2026) | Mesma lista | **Sem uso: pode apagar** |
 | Chave `service_role` do Supabase | Ainda não criada no n8n: será necessária quando o workflow passar a gravar no banco | Pendente |
 
 ## 6. Payloads conhecidos
@@ -115,12 +118,15 @@ Abas antigas da planilha (`Leads`, `Pesquisa`, `TypeBot`, `CRM`, `Vendas`): orig
 - [ ] Corrigir o `event_id` do formulário: hoje é gerado a cada tentativa de envio; deve ser gerado uma vez por sessão.
 - [ ] Barreira anti-robô (Turnstile ou token) no webhook, antes de divulgar o link em escala.
 - [ ] Mapear campanhas Meta, pixel e Instagram do funil.
-- [ ] Alerta quando o keep-alive do Supabase falhar.
+- [ ] Alerta quando o keep-alive do Supabase falhar (a credencial Gmail já existe e pode ser reutilizada).
+- [ ] Apagar a credencial `Google account` (genérica, sem uso) no n8n.
+- [ ] Aviso por e-mail não é enviado se a gravação na planilha falhar (lead perdido sem alerta); resolvido pelo payload bruto em data table (pendência acima) ou por um alerta de erro.
 
 ## 11. Histórico de mudanças
 | Data | Mudança |
 |---|---|
 | 01/12/2026 | Formulário Diagnóstico Médico publicado em `metodo-odr.vercel.app/eduardo/diagnostico-medico` |
 | 01/12/2026 | Aba `Leads Diagnóstico Médico` criada (27 colunas) e workflow `Formulário > Sheets` publicado, com todos os UTMs |
+| 02/12/2026 | **Aviso por e-mail de lead novo** no fluxo `RFRgytKwUZ31zHml`: nó `Enviar e-mail de lead novo` (Gmail), ligado depois da gravação na planilha, em ramo paralelo com `onError: continueRegularOutput` (falha no e-mail não afeta a gravação nem o 200). Destino `eduardomezzavilla@gmail.com`, texto simples (sem HTML, por causa de conteúdo digitado no formulário). Testado com lead fictício: e-mail enviado (SENT/INBOX) e linha de teste removida |
 | 01/12/2026 | Projeto Supabase `EduardoSM` criado; função `keepalive()` e workflow de keep-alive (a cada 6 horas) publicados |
 | 01/12/2026 | Guia do banco criado em [`../banco-de-dados-eduardosm.md`](../banco-de-dados-eduardosm.md) |
