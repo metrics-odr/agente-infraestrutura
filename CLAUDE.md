@@ -164,7 +164,8 @@ Vale para **tudo** que eu criar ou alterar no Meta Ads (campanha, conjunto, anú
 
 ## Otimização de verba (a partir de prints)
 Quando o Eduardo pedir para otimizar a verba com base em resultados de prints:
-- **Nunca analisar métricas do gerenciador de anúncios.** Usar só as métricas que ele fornecer em prints da dashboard.
+- **Primeiro passo, sempre: buscar os dados na dashboard do cliente, sem pedir print.** (Ordem do Eduardo, 02/12/2026: eu tinha pedido prints do Versalhes em vez de abrir a dashboard.) Ordem: (1) link em `docs/clientes/<cliente>.md` (seção Dashboard) ou no `CLAUDE.md`; (2) se não houver, testar `https://metrics-odr.github.io/dash-<cliente>-<funil>/` (ex.: `dash-thata-epn`, `dash-madeincolors-store`, `dash-larissa-mentoria` = Versalhes) com `curl -o /dev/null -w '%{http_code}'` e variações do nome; (3) ler o JSON de `<script id="payload">` (python, `-I`, arquivo no scratchpad); (4) **gravar o link e a estrutura do payload no arquivo do cliente no mesmo dia**. Só pedir print ao Eduardo se a dashboard não existir ou estiver desatualizada, dizendo o que tentei.
+- **Nunca analisar métricas do gerenciador de anúncios.** Usar só as métricas da dashboard do cliente ou dos prints que ele fornecer.
 - Usar as métricas de resultado do funil do cliente que aparecem nos prints (ex.: leads, MQLs, AGDs/agendamentos, vendas, mensagens). Se o print não deixar claro qual é a métrica principal do funil, perguntar. Priorizar o que é **escalável**, não só o mais barato: estruturas que já gastaram bem e mantiveram CPA baixo.
 - Cuidado com aumentos muito altos em estruturas pouco escaladas ou com pouco volume de dados.
 - Toda alteração de verba vem com uma tabela: `Nome da Campanha/Conjunto/Anúncio | Valor i (inicial) | Valor f (final) | Variação líquida | Variação %`.

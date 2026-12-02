@@ -25,6 +25,13 @@ Aplicação = Versalhes. O funil sai do nome da campanha:
 
 Fora desses funis (não entram em ajuste de APD/DIAG): `C1 | E1-DIST` Seguidores, `C2 | E1-DIST` (ENG e VID), `SS | E2-CAP` Directs Instagram, boosts de posts do Instagram, campanhas antigas Sala Secreta, VR0225, CNR e Black-2025 (ativas sem gasto em 17/11).
 
+## 2.1 Dashboard (fonte dos dados para otimizar verba)
+- **Link:** https://metrics-odr.github.io/dash-larissa-mentoria/ (título "Mentoria Versalhes"). Atualizada às 08:00 BRT.
+- **Ler assim (sem pedir print):** baixar o HTML (~20 MB) e extrair o JSON de `<script id="payload">` com python. Chaves: `build` (inclui `tax_factor` 1,13806, `funis` = APD-BR, APD-MUNDO, DIAG, `sample_min_spend` 100, `sample_min_mqls` 3), `leads[]`, `meta[]`, `sales[]`, `briefings`.
+- `meta[]` = gasto diário por anúncio: `d`, `camp`, `adset`, `ad`, `sp` (gasto sem imposto; multiplicar por `tax_factor`), `im`, `cl`, `pv`, `ml` (MQLs), `funil`, `temp`. `leads[]` = `d`, `camp`, `adset`, `ad`, `funil`, `temp`, `leadscore`, `q`, `agd` (agendou). `sales[]` = `d`, `dl`, `vendas`, `fat`, `caixa`, `funil`, `attributed`, `camp`, `ad`.
+- Funis da dashboard: `APD-BR`, `APD-MUNDO`, `DIAG` (nomes diferentes dos usados em 17/11: APD-INTER = APD-MUNDO, DIAG-INTER = DIAG). Briefing: chave `briefings` do payload.
+- Descoberto em 02/12/2026 (otimização de verba do Versalhes). Antes disso o link não estava no repositório.
+
 ## 3. Contas e sistemas
 ### 3.1 Meta Ads
 | Item | Valor |
