@@ -208,6 +208,7 @@ A conta de serviço do Google (`automations@gen-lang-client-0448992217.iam.gserv
 | `Flow \| DrThiago \| Geral \| Manual > Sheets - Regrava agendados sobrescritos (uso único)` | `PCyRC8FsN6p1q9Qw` | Já executado | Pode ser apagado |
 | `Flow \| DrThiago \| Geral \| Manual > Kommo - Diagnostica webhook de Agendado (leitura, uso único)` | `OCbnlcyJc6oGymSC` | **Inativo, criado em 30/11/2026** | **Usar este para diagnóstico:** 4 GET (webhooks, leads em AGENDADO, entradas em AGENDADO, usuários) |
 | `Flow \| DrThiago \| Geral \| Manual > Kommo - Diagnostica movimentação de etapas e follow-up (leitura, uso único)` | `dTNix9KKGNyBi7IU` | **Inativo, criado em 01/12/2026** | Só GET: eventos de mudança de etapa (quem moveu), entradas em Follow-up 24h, leads mais antigos em Atendimento IA e Em Conversa |
+| `Flow \| DrThiago \| Geral \| Agendado > Kommo - Move leads sem resposta para Follow-up 24h` | `pnM5F9Mf4qIs6QFo` | **Inativo, criado em 02/12/2026. SIMULAÇÃO: só GET, ainda não tem o passo que move** | A cada 30 min: leads em Atendimento IA e Em Conversa com mensagem do lead e 24h sem nova mensagem (lead ou equipe), que nunca entraram em etapa de follow-up. Move para Follow-up 24h (`108496759`) quando o passo de escrita for ligado |
 | `Flow \| DrThiago \| Lead Ads \| Manual > Kommo - Lê estrutura (uso único)` | `2cqdDHyFGAZOu0lz` | **Inativo, criado em 20/11/2026. Não executar: tem nós desativados de escrita (POST de lead fictício)** | Só GET no Kommo: funis, etapas, campos, tags, leads recentes. **Pode ser apagado** |
 
 ### 4.2 Data tables (Verificado)
@@ -281,6 +282,7 @@ Desenho proposto (aguardando confirmação):
 ## 8. Histórico
 | Data | Mudança |
 |---|---|
+| 02/12/2026 | Criado o fluxo `pnM5F9Mf4qIs6QFo` (simulação) para mover lead sem resposta há 24h para Follow-up 24h. Simulação: 455 leads lidos (420 Em Conversa, 35 Atendimento IA), 263 candidatos (256 lead não respondeu, 7 equipe não respondeu), 0 já passaram por follow-up. Aprendido: o Kommo **não filtra eventos de mensagem por lead** (devolve 204); só por tipo + `created_at`, paginado, agrupando por `entity_id`. Mensagens: `incoming_chat_message` / `outgoing_chat_message`, `created_by = 0` nas saídas (bot ou integração) |
 | 01/12/2026 | Diagnóstico por eventos: entrada em Follow-up 24h é manual; leads parados em Em Conversa (desde 21/10) e Atendimento IA (desde 18/11). Criado o fluxo `dTNix9KKGNyBi7IU` |
 | 30/11/2026 | Lidos webhooks da conta, usuários e eventos de AGENDADO; criado o fluxo de diagnóstico `OCbnlcyJc6oGymSC`. Webhook da Zale descoberto |
 | 20/11/2026 | Levantamento completo do Kommo (funis, etapas, campos, tags, amostra de leads) pelo fluxo de leitura. Criado este manual |
