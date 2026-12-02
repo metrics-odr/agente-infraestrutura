@@ -77,7 +77,7 @@ Nenhuma. Falta criar o histórico de payload bruto (ver pendências).
 | Nome | Onde fica | Status |
 |---|---|---|
 | `Cred \| ESM \| Google Service Account account` (`6deuhYvp4Sfr43Qc`; é a credencial compartilhada de [`../setup-geral.md`](../setup-geral.md) §2) | [Credenciais do n8n](https://n8n.srv2164786.hstgr.cloud/home/credentials) | Ativa |
-| `Cred \| EduardoESM \| Brevo API - eduardomezzavilla` (`GBXcH7SI8jTL5275`, Header Auth `api-key`; chave da aba **API Keys** da Brevo, nunca a da aba SMTP) | [Credenciais do n8n](https://n8n.srv2164786.hstgr.cloud/home/credentials) | Ativa. A Brevo só aceita o IP do servidor do n8n (`187.53.116.213`) em [IPs autorizados](https://app.brevo.com/security/authorised_ips) |
+| `Cred \| EduardoESM \| Brevo API - eduardomezzavilla` (`GBXcH7SI8jTL5275`, Header Auth `api-key`; chave da aba **API Keys** da Brevo, nunca a da aba SMTP) | [Credenciais do n8n](https://n8n.srv2164786.hstgr.cloud/home/credentials) | Ativa. Em 02/12/2026 o Eduardo desativou o bloqueio de IPs não autorizados **para chaves de API** na Brevo ([Security](https://app.brevo.com/security/authorised_ips)); o IP do n8n (`187.53.116.213`) continua na lista de autorizados. Chaves SMTP seguem com o bloqueio desativado |
 | Chave `service_role` do Supabase | Ainda não criada no n8n: será necessária quando o workflow passar a gravar no banco | Pendente |
 
 ## 6. Payloads conhecidos
@@ -134,3 +134,4 @@ Abas antigas da planilha (`Leads`, `Pesquisa`, `TypeBot`, `CRM`, `Vendas`): orig
 | 01/12/2026 | Projeto Supabase `EduardoSM` criado; função `keepalive()` e workflow de keep-alive (a cada 6 horas) publicados |
 | 01/12/2026 | Guia do banco criado em [`../banco-de-dados-eduardosm.md`](../banco-de-dados-eduardosm.md) |
 | 02/12/2026 | Brevo ligada: domínio autenticado, template do Email 01 corrigido (botão com UTMs, descadastro, remetente do domínio), listas Fila e Email 01 enviado criadas, automação v2 ativada e fluxo n8n do lote diário publicado; primeiro lote de 100 contatos enviado à fila |
+| 02/12/2026 | Bloqueio de IPs não autorizados desativado para chaves de API da Brevo (decisão do Eduardo), para o fluxo do n8n não parar se o IP do servidor mudar. A chave fica só na credencial do n8n |
