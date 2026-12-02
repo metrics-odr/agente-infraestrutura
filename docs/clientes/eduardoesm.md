@@ -42,6 +42,12 @@ Nenhum. O banco de leads, agendamentos e vendas será o Supabase `EduardoSM` (ve
 | Site | Vercel, projeto `meus-sites`, domínio `metodo-odr.vercel.app` |
 | Banco | Supabase `EduardoSM` (São Paulo, plano gratuito), organização `MetricsODR`: [painel](https://supabase.com/dashboard/project/cbriazmvijhbvuxvbhrq) |
 
+### 3.4 Brevo (e-mail)
+- Conta no plano Free (300 envios/dia). Domínio `eduardomezzavilla.com.br` autenticado (DKIM, DMARC e código Brevo na Cloudflare; SPF inclui `spf.brevo.com`). Remetente `Eduardo Mezzavilla <contato@eduardomezzavilla.com.br>` (id 2).
+- Listas: Médicos (5, ~16,2 mil contatos), `Diagnóstico | Fila` (12, gatilho), `Diagnóstico | Email 01 enviado` (13, marca quem já recebeu e servirá de gatilho do Email 02).
+- Automação [`Funil Diagnóstico Lista Médica (v2)`](https://app.brevo.com/automation/edit/3) (id 3, ativa): entrada na lista 12 > Email 01 (template 9, cópia 10; botão com UTMs `Brevo / Email / Diagnostico / Email / Email-01`, janela seg a sex 09:00 a 17:00 de Brasília) > adiciona à lista 13. A automação antiga (id 2) está pausada e a `Automação #1` (id 1) inativa.
+- Próximos e-mails: nova automação disparada pela lista 13, com `utm_content` Email-02, Email-03 etc., na ordem dos e-mails.
+
 ## 4. Planilhas
 | Planilha | Link / ID | Compartilhada com a conta de serviço? |
 |---|---|---|
@@ -61,6 +67,8 @@ Chave para cruzar com o banco: `event_id` (e-mail e WhatsApp, padronizados).
 |---|---|---|---|---|
 | `Flow \| ESM \| Diagnóstico Médico \| Formulário > Sheets - Registra lead do diagnóstico` | [`RFRgytKwUZ31zHml`](https://n8n.srv2164786.hstgr.cloud/workflow/RFRgytKwUZ31zHml) | `https://n8n.srv2164786.hstgr.cloud/webhook/esm-diagnostico-medico-leads-7f3a9c1e5b2d` | Constante `ENDPOINT` em `eduardo/diagnostico-medico/app.js` (repositório `sites`) | Publicado |
 | `Flow \| ESM \| Infra \| Agenda > Supabase - Mantém projeto EduardoSM ativo` | [`uSpzxE1lp49kL6uO`](https://n8n.srv2164786.hstgr.cloud/workflow/uSpzxE1lp49kL6uO) | — (agendado, a cada 6 horas) | Chama a função `keepalive()` do Supabase pela API; usa a chave **publicável** (pública por natureza) no próprio nó | Publicado |
+| `Flow \| EduardoESM \| Diagnóstico Médico \| Agendado > Brevo - Move lote diário para a fila` | [`FvprpUowYSrzyGDH`](https://n8n.srv2164786.hstgr.cloud/workflow/FvprpUowYSrzyGDH) | — (agendado, dias úteis 08:30 de Brasília) | Move 100/dia (+25/dia após 5 dias úteis, teto 250) de contatos da lista Médicos (id 5) para a lista Fila (id 12) da Brevo; avanço (`dia`, `offset`) em static data; avisa falha por Gmail | Publicado |
+| `Flow \| EduardoESM \| Diagnóstico Médico \| Manual > Brevo - Cria listas da fila de envio` | [`wwMogNjBxZxDyG2c`](https://n8n.srv2164786.hstgr.cloud/workflow/wwMogNjBxZxDyG2c) | — (manual, uso único, já executado) | Criou as listas Fila (12) e Email 01 enviado (13). Não rodar de novo | Não publicado |
 
 ### Data tables
 Nenhuma. Falta criar o histórico de payload bruto (ver pendências).
@@ -69,6 +77,7 @@ Nenhuma. Falta criar o histórico de payload bruto (ver pendências).
 | Nome | Onde fica | Status |
 |---|---|---|
 | `Cred \| ESM \| Google Service Account account` (`6deuhYvp4Sfr43Qc`; é a credencial compartilhada de [`../setup-geral.md`](../setup-geral.md) §2) | [Credenciais do n8n](https://n8n.srv2164786.hstgr.cloud/home/credentials) | Ativa |
+| `Cred \| EduardoESM \| Brevo API - eduardomezzavilla` (`GBXcH7SI8jTL5275`, Header Auth `api-key`; chave da aba **API Keys** da Brevo, nunca a da aba SMTP) | [Credenciais do n8n](https://n8n.srv2164786.hstgr.cloud/home/credentials) | Ativa. A Brevo só aceita o IP do servidor do n8n (`187.53.116.213`) em [IPs autorizados](https://app.brevo.com/security/authorised_ips) |
 | Chave `service_role` do Supabase | Ainda não criada no n8n: será necessária quando o workflow passar a gravar no banco | Pendente |
 
 ## 6. Payloads conhecidos
@@ -124,3 +133,4 @@ Abas antigas da planilha (`Leads`, `Pesquisa`, `TypeBot`, `CRM`, `Vendas`): orig
 | 01/12/2026 | Aba `Leads Diagnóstico Médico` criada (27 colunas) e workflow `Formulário > Sheets` publicado, com todos os UTMs |
 | 01/12/2026 | Projeto Supabase `EduardoSM` criado; função `keepalive()` e workflow de keep-alive (a cada 6 horas) publicados |
 | 01/12/2026 | Guia do banco criado em [`../banco-de-dados-eduardosm.md`](../banco-de-dados-eduardosm.md) |
+| 02/12/2026 | Brevo ligada: domínio autenticado, template do Email 01 corrigido (botão com UTMs, descadastro, remetente do domínio), listas Fila e Email 01 enviado criadas, automação v2 ativada e fluxo n8n do lote diário publicado; primeiro lote de 100 contatos enviado à fila |
