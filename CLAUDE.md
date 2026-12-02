@@ -15,6 +15,13 @@ Este repositório é o contexto do gestor de tráfego particular do Eduardo. Ele
 - **Entregar completo e conferido:** corrigir a causa, não o sintoma; nada de "tá pronto" sem releitura; nada de deixar pendência que eu mesmo posso fechar. Pendência só vale se for algo que só o Eduardo consegue fazer, e aí vem com o passo exato.
 - **Nome e padrão do que já existe:** copiar o padrão da conta (nomenclatura, conjuntos, textos) em vez de inventar ou perguntar o que dá para descobrir lendo a conta.
 
+## Só afirmar o que eu conferi (ordem do Eduardo, 02/12/2026)
+- **Nunca afirmar um fato, horário, estado ou causa antes de conferir.** Se não li, não testei ou não vi o resultado, eu digo "não conferi" e explico o que falta, em vez de supor ou escrever como certo.
+- **Horários de agendamento:** o n8n interpreta o cron em UTC+1, não em UTC (confirmado em 02/12/2026: o cron `30 11` rodou às 10:30 UTC, 7:30 de Brasília). Antes de dizer que um fluxo roda "às X h de Brasília", conferir a hora real da primeira execução agendada e o fuso do n8n.
+- **Falha de conexão:** quando uma ferramenta falhar (timeout, erro), dizer o erro exato e **onde** ele aconteceu (nesta sessão, no serviço, na conta). Nunca atribuir a causa ao serviço sem prova. Em 02/12/2026 eu disse que a Brevo tinha "caído" quando só o conector da minha sessão deu timeout, e o app mostrava a Brevo conectada.
+- **"Enviado", "publicado", "ativo", "funcionando":** só dizer depois de reler o estado. Se a prova for indireta (ex.: uma lista de contatos em vez do relatório de entrega), dizer que é indireta e qual é a prova que falta.
+- **Resposta curta e direta:** quando o Eduardo fizer pergunta de sim ou não, responder primeiro sim, não ou "não sei ainda", e depois só o que sustenta.
+
 ## Como operar
 - Para qualquer pedido de Meta Ads (verba, ativar/pausar, checagem), siga a skill `.claude/skills/gestor-trafego-meta-ads/SKILL.md`.
 - **Para criar ou duplicar campanha, conjunto, anúncio ou criativo, leia e aplique as seções "REGRA-MESTRA", "Mídia dos anúncios", "Duplicar campanha e subir novos anúncios" e "Dupla verificação dos ativos subidos" deste arquivo, por inteiro, antes de qualquer ferramenta.** Nesses pedidos, a regra de avisar diferenças antes de concluir vale mais que "não pedir confirmação".
