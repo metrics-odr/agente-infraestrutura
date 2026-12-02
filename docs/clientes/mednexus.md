@@ -2,7 +2,7 @@
 
 > Guia de Meta Ads da conta: [`../mednexus.md`](../mednexus.md). **Nunca** gravar valores de tokens ou senhas.
 
-Atualizado em 25/11/2026.
+Atualizado em 01/12/2026.
 
 ## 1. Resumo
 | Item | Valor |
@@ -46,14 +46,17 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 | Aba | Colunas relevantes | Quem preenche |
 |---|---|---|
 | [Lead Form Nativo 👥](https://docs.google.com/spreadsheets/d/1npTWHf_taXBhGlOT-WFtlt7CvX44sVbKf8WGs8nQhgE/edit#gid=1586709478) | `id` (`l:...`), `created_time` (ISO com fuso, ex. `2026-11-25T07:18:04-05:00`), `phone_number` (`p:+55...`), `Iniciou Conversa?`, `Iniciou Recuperação`, `Erro Umbler` | Webhook do Lead Ads (pode falhar) + automação antiga (colunas de recuperação) |
-| [Conversas 💬](https://docs.google.com/spreadsheets/d/1npTWHf_taXBhGlOT-WFtlt7CvX44sVbKf8WGs8nQhgE/edit#gid=718101807) | Data, Mensagem, Nome, Telefone, Campanha, Conjunto, Anúncio | Webhook (pode falhar; o fluxo novo não depende dela) |
+| [Conversas 💬](https://docs.google.com/spreadsheets/d/1npTWHf_taXBhGlOT-WFtlt7CvX44sVbKf8WGs8nQhgE/edit#gid=718101807) | Data, Mensagem, Nome, Telefone, `É médico?` (coluna E, lista: SIM, NÃO, Aguardando, Finalizado), Campanha, Conjunto, Anúncio | Webhook da Umbler (A a D, fluxo `7oUC0QOdKQUzALGB`) + fluxo de classificação (só coluna E) |
+| Leads 👥 (gid 179764332) | coluna `MQL` (DSQ/QLF) | Outra regra, do formulário; **não** é a marcação das conversas |
 
 ## 5. Ativos no n8n
 ### Fluxos
 | Nome | ID | Status |
 |---|---|---|
 | [Flow \| MedNexus \| Lead Ads \| Sheets > Umbler - Envia template para lead que não iniciou conversa](https://n8n.srv2164786.hstgr.cloud/workflow/pKztD0C0GcKtXdWW) | `pKztD0C0GcKtXdWW` | Publicado em 25/11/2026 |
-| Fluxos manuais `... Manual > Umbler - ... (teste)` | vários | Só leitura, apagar depois |
+| [Flow \| MedNexus \| Geral \| Umbler > Sheets - Classifica se o lead é médico nas conversas](https://n8n.srv2164786.hstgr.cloud/workflow/o2H9aQJKauSqrcJk) | `o2H9aQJKauSqrcJk` | Publicado em 01/12/2026 (10h, 15h e 21h, Brasília) |
+| [Flow \| MedNexus \| Geral \| Umbler > Sheets - Registra conversa iniciada](https://n8n.srv2164786.hstgr.cloud/workflow/7oUC0QOdKQUzALGB) | `7oUC0QOdKQUzALGB` | Publicado (webhook NewChat) |
+| Fluxos manuais `... Manual > Umbler - ... (teste)` (inclui `rxVifXzjUOIEWlwh`, lê mensagens de um chat) | vários | Só leitura, apagar depois |
 
 ### Data tables
 | Nome | ID | Colunas | Para quê |
@@ -71,6 +74,12 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 - "Iniciou conversa" = o lead mandou mensagem no canal oficial a partir de 15 min antes do formulário (`lastActiveUTC` do contato na Umbler). Não usa a aba Conversas.
 - Não iniciou: envia o template e grava o resultado na tabela. Não escreve na planilha.
 
+## 7. Classificação "É médico?" nas conversas (01/12/2026)
+- Fluxo `o2H9aQJKauSqrcJk`, 3x ao dia. Lê a aba Conversas, pega linhas com E vazio de hoje e ontem e linhas `Aguardando` dos últimos 7 dias, busca a conversa na Umbler pelo telefone e grava só a coluna E. Nunca altera SIM, NÃO ou Finalizado.
+- Regras (por palavras-chave, **sem IA**: não há credencial de IA no n8n): NÃO = disse que não é médico ou citou outra profissão (psicólogo, dentista, nutricionista, estudante etc.); SIM = citou especialidade, CRM ou se disse médico; plano B = resposta "Você é médico?" que vem colada na 1ª mensagem do lead de formulário; Finalizado = fluxo do bot terminou, a última mensagem foi do bot e passaram 3h sem resposta; Aguardando = demais casos.
+- API da Umbler: mensagens vêm de `GET /chats/{id}/relative-messages/` com `Take`, `EventAtUTC` (agora) e `Direction=1`. Sem esses parâmetros volta lista vazia. `source`: `Contact` = lead, `Bot` = fluxo, `External` = equipe.
+- Marcação mais fina que a lista de palavras (ex.: "harmonização íntima") fica em Aguardando; dá para trocar por IA quando houver credencial.
+
 ## 9. Legado
 - Existe uma **automação antiga externa** (não está no n8n nem no Make do Eduardo; provável Apps Script na planilha) que envia o mesmo template ~3 min após o lead e preenche `Iniciou Recuperação` / `Erro Umbler`. Usa o usuário Adriano na API. Confirmado no chat do lead da linha 415 em 25/11/2026.
 - Por ordem do Eduardo (25/11/2026), as duas rodam em paralelo: o lead pode receber o template duas vezes.
@@ -80,8 +89,10 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 - [ ] Coluna `Iniciou Conversa?` marca SIM em lead que só respondeu depois do template (linha 415): revisar a regra da automação antiga.
 - [ ] Mapear demais funis.
 - [ ] Apagar os fluxos manuais de teste da pasta MedNexus.
+- [ ] Avaliar IA no lugar das palavras-chave na classificação `É médico?` (precisa de credencial de IA no n8n).
 
 ## 11. Histórico de mudanças
 | Data | Mudança |
 |---|---|
+| 01/12/2026 | Criado e publicado o fluxo que marca `É médico?` nas conversas 3x ao dia (Umbler > Sheets) |
 | 25/11/2026 | Criado o fluxo de recuperação de Lead Ads via Umbler e a tabela de controle; publicado |
