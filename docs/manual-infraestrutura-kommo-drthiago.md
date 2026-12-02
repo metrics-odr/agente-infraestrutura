@@ -124,6 +124,11 @@ Etapas dos demais funis do Dr Thiago (IDs completos): `Follow Up (Bot Triagem)` 
 - **Leads parados:** Em Conversa tem leads sem atualização desde **21/10/2026**; Atendimento IA, desde **18/11/2026**. Esses nunca entram na cadeia de follow-up.
 - Conclusão: a SDR tem razão. Falta uma regra automática (ex.: Em Conversa sem resposta por X horas → Follow-up 24h). **Não criada: depende de ordem do Eduardo e do prazo X.** Conteúdo exato das regras do Automatize continua não verificado (print).
 
+
+**Etapas do funil da Dra Fernanda `14055675` (Verificado 02/12/2026):** `108496147` Incoming leads, `113687404` Fazer Follow Lead Perdido, `108496151` Em atendimento / Qualificação, `112620772` Em CONVERSA, `108496243` aguardando pgto consulta, `112181024` Qualificado, `108496431` AGENDADO, `113775592` CONFIRMADO, `112181040` Não compareceu, `112181044` Não fechou na Consulta, `108496155`…`113180508` FOLLOW UP 01 a 09, `112181688` Respondeu Follow Up, `108496439` NEGOCIAÇAO FUTURA. Lista completa de todos os funis: `GET /api/v4/leads/pipelines`.
+
+**Limites da API descobertos em 02/12/2026:** (1) disparar dezenas de GET de uma vez no n8n dá erro por limite de requisições do Kommo: usar `Batching` no nó HTTP (1 por vez, 600 ms). (2) `GET /events?filter[type][0]=incoming_chat_message&filter[entity][0]=lead&filter[entity_id][k]=<id>` devolve **204 vazio** para leads de WhatsApp: **não deu para ler quantidade ou data das mensagens recebidas pela API**. (3) `GET /leads?filter[id][k]=...` aceita lotes de 60 ids sem problema. (4) Dos 332 leads da aba Conversas, 3 não existem mais no Kommo (`56326444`, `56421255`, `56594455`), um deles marcado `4. Consulta Paga` na planilha.
+
 ### 2.7.1 Follow-up automatizado (FUP): mensagens e vídeos (PARCIAL)
 > **Atualização 20/11/2026:** o **Drive de arquivos do Kommo** é legível pela API e os vídeos foram baixados e transcritos. Inventário, transcrições e limites em [`kommo-videos-contour-clinique.md`](kommo-videos-contour-clinique.md); roteiros padronizados para outros médicos em [`roteiros-videos-medicos.md`](roteiros-videos-medicos.md). **Ainda não localizados:** os vídeos de 0:54 (Dr Thiago) e 0:22 (Dra Fernanda) vistos no celular. **Segue sem leitura:** qual Salesbot envia qual vídeo.
 
@@ -208,6 +213,8 @@ A conta de serviço do Google (`automations@gen-lang-client-0448992217.iam.gserv
 | `Flow \| DrThiago \| Geral \| Manual > Sheets - Regrava agendados sobrescritos (uso único)` | `PCyRC8FsN6p1q9Qw` | Já executado | Pode ser apagado |
 | `Flow \| DrThiago \| Geral \| Manual > Kommo - Diagnostica webhook de Agendado (leitura, uso único)` | `OCbnlcyJc6oGymSC` | **Inativo, criado em 30/11/2026** | **Usar este para diagnóstico:** 4 GET (webhooks, leads em AGENDADO, entradas em AGENDADO, usuários) |
 | `Flow \| DrThiago \| Geral \| Manual > Kommo - Diagnostica movimentação de etapas e follow-up (leitura, uso único)` | `dTNix9KKGNyBi7IU` | **Inativo, criado em 01/12/2026** | Só GET: eventos de mudança de etapa (quem moveu), entradas em Follow-up 24h, leads mais antigos em Atendimento IA e Em Conversa |
+| `Flow \| DrThiago \| Geral \| Manual > Kommo - Lê etapa dos leads da mensagem padrão (leitura, uso único)` | `sIXaaPGM84vxjrSo` | **Inativo, criado em 02/12/2026** | Só GET: `GET /leads?filter[id][k]=...` em lotes de 60 ids (332 leads da aba Conversas Iniciadas) → etapa, tags, campos. **Pode ser apagado** |
+| `Flow \| DrThiago \| Geral \| Manual > Kommo - Lê mensagens recebidas dos leads da mensagem padrão (leitura, uso único)` | `RHN1lLJFLGRSDtuk` | **Inativo, criado em 02/12/2026** | Só GET: `GET /leads/pipelines` (nomes de todas as etapas) e tentativa de `GET /events?filter[type][0]=incoming_chat_message`. **Pode ser apagado** |
 | `Flow \| DrThiago \| Lead Ads \| Manual > Kommo - Lê estrutura (uso único)` | `2cqdDHyFGAZOu0lz` | **Inativo, criado em 20/11/2026. Não executar: tem nós desativados de escrita (POST de lead fictício)** | Só GET no Kommo: funis, etapas, campos, tags, leads recentes. **Pode ser apagado** |
 
 ### 4.2 Data tables (Verificado)
