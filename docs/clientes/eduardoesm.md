@@ -55,7 +55,7 @@ Objetivo (ordem do Eduardo, 03/12/2026): automações no n8n sobre a Cloud API, 
 | Messaging account ID / WABA (teste) | `1178287961317819` |
 | Access token | **Não gerado ainda.** Quando gerar: usuário do sistema no BM, permissões `whatsapp_business_messaging` e `whatsapp_business_management`; guardar como credencial do n8n (nome sugerido: `Cred \| EduardoESM \| WhatsApp Cloud API - token`), nunca no repositório |
 | Número real | **Banido** pelo WhatsApp logo após criar a conta (03/12/2026); aguardando a revisão. Não conectar à API enquanto estiver banido |
-| Webhook | Ainda não configurado. Plano: um receptor único grava a mensagem bruta no Supabase e n8n e a futura ferramenta leem do banco (a Meta aceita uma URL de webhook por app). Campo a assinar: `messages` (e eco das mensagens do app, para a coexistência) |
+| Webhook | Receptor criado e publicado em 03/12/2026 (fluxo `IQWXn2KwIU92egZV`, seção 5): `https://n8n.srv2164786.hstgr.cloud/webhook/eduardoesm-geral-whatsapp-datatable-webhooks-cloud-api-5b8e2d70a9c4`. Mesmo caminho para GET (verificação da Meta) e POST (eventos). Token de verificação: escrito no nó `Token de verificação confere?` do fluxo (não fica no repositório). Por ora só grava o payload bruto no histórico; a gravação no Supabase espera a aprovação das tabelas. A Meta aceita uma URL de webhook por app, então este receptor é o ponto único e o n8n e a futura ferramenta leem do banco. Campo a assinar: `messages` (e o eco das mensagens do app, para a coexistência) |
 
 Os IDs acima são identificadores, não segredos. Os do número de teste serão substituídos pelos do número real quando ele for liberado.
 
@@ -78,11 +78,13 @@ Chave para cruzar com o banco: `event_id` (e-mail e WhatsApp, padronizados).
 |---|---|---|---|---|
 | `Flow \| EduardoESM \| Diagnóstico Médico \| Formulário > Sheets + Supabase - Registra lead do diagnóstico` | [`RFRgytKwUZ31zHml`](https://n8n.srv2164786.hstgr.cloud/workflow/RFRgytKwUZ31zHml) | `https://n8n.srv2164786.hstgr.cloud/webhook/eduardoesm-diagnostico-medico-formulario-sheets-supabase-leads-9c4e1a7b3d20` (o caminho antigo `esm-diagnostico-medico-leads-...` responde 404) | Constante `ENDPOINT` em `eduardo/diagnostico-medico/app.js` (repositório do site) | Publicado |
 | `Flow \| EduardoESM \| Geral \| Agendado > Supabase - Mantém projeto ativo` | [`uSpzxE1lp49kL6uO`](https://n8n.srv2164786.hstgr.cloud/workflow/uSpzxE1lp49kL6uO) | — (agendado, a cada 6 horas) | Chama a função `keepalive()` do Supabase pela API; usa a chave **publicável** (pública por natureza) no próprio nó | Publicado |
+| `Flow \| EduardoESM \| Geral \| WhatsApp > Data table - Guarda webhooks da Cloud API` | [`IQWXn2KwIU92egZV`](https://n8n.srv2164786.hstgr.cloud/workflow/IQWXn2KwIU92egZV) | `https://n8n.srv2164786.hstgr.cloud/webhook/eduardoesm-geral-whatsapp-datatable-webhooks-cloud-api-5b8e2d70a9c4` (GET verifica, POST recebe) | A configurar em Meta → caso de uso WhatsApp → Configuração → Webhooks | Publicado (03/12/2026) |
 
 ### Data tables
 | Nome | ID | Colunas | Para quê |
 |---|---|---|---|
 | `Table \| EduardoESM \| Diagnóstico Médico \| Webhooks recebidos (histórico)` | `tDpXcSN2enO1wS4x` | `evento_id` (= `event_id` do formulário), `origem`, `status` (`recebido`, `gravado`, `planilha_ok_supabase_falhou`, `erro`), `detalhe`, `recebido_em`, `processado_em`, `payload` (JSON bruto) | Guarda o envio bruto antes de processar (`padrao-n8n.md` §2.7) e o resultado de cada gravação |
+| `Table \| EduardoESM \| Geral \| WhatsApp webhooks recebidos (histórico)` | `yJadnUteGWrnjtEm` | `tipo` (campo do webhook: `messages`, eco do app etc.), `wamid`, `status`, `recebido_em`, `payload` (JSON bruto) | Guarda todo evento da Cloud API antes de processar (`padrao-n8n.md` §2.7) |
 
 ### Credenciais
 | Nome | Onde fica | Status |
@@ -150,7 +152,12 @@ Abas antigas da planilha (`Leads`, `Pesquisa`, `TypeBot`, `CRM`, `Vendas`): orig
 - [ ] **WhatsApp API oficial:** aguardar aprovação da BM e a revisão do número banido; se a revisão falhar, usar chip físico de operadora, aquecer no app WhatsApp Business e só depois conectar.
 - [ ] **WhatsApp API oficial:** cadastrar o celular pessoal como destinatário do número de teste e validar o `hello_world` (Meta, Step 1 do caso de uso).
 - [ ] **WhatsApp API oficial:** gerar token permanente (usuário do sistema) e guardar como credencial do n8n.
-- [ ] **WhatsApp API oficial:** criar o receptor do webhook (n8n) e as tabelas de conversas e mensagens no Supabase (ler o guia do banco antes e mostrar as tabelas ao Eduardo).
+- [x] **WhatsApp API oficial:** receptor do webhook criado e publicado no n8n (03/12/2026), testado com GET e POST.
+- [ ] **WhatsApp API oficial:** configurar a URL e o token de verificação na Meta e assinar o campo `messages`.
+- [ ] **WhatsApp API oficial:** propor e criar as tabelas de conversas e mensagens no Supabase (ler o guia do banco antes e mostrar as tabelas ao Eduardo).
+- [ ] **WhatsApp API oficial:** validar a assinatura `X-Hub-Signature-256` no receptor (precisa do app secret como credencial do n8n).
+- [ ] Apagar à mão a linha de teste `wamid.TESTE-CLAUDE` da data table `yJadnUteGWrnjtEm` (sem ferramenta de apagar linha).
+- [ ] Gerar novo token: o token temporário apareceu em print no chat (03/12/2026) e não deve ser usado.
 - [ ] **WhatsApp API oficial:** confirmar a disponibilidade da coexistência (Embedded Signup) para o app e o número antes de migrar o número real.
 
 ## 11. Histórico de mudanças
@@ -165,3 +172,4 @@ Abas antigas da planilha (`Leads`, `Pesquisa`, `TypeBot`, `CRM`, `Vendas`): orig
 | 02/12/2026 | **Banco criado no Supabase**: 7 tabelas (`funis`, `perguntas`, `contatos`, `leads`, `respostas`, `agendamentos`, `vendas`), função `registrar_lead` (normalização, dedup por e-mail/telefone, fusão de contatos, qualidade), funil `diagnostico-medico` com 10 perguntas e a pergunta `acompanhamento` na versão 2 (opções mudaram no formulário). RLS ligada, sem acesso público às tabelas |
 | 02/12/2026 | Workflow do formulário reescrito: data table de histórico (`tDpXcSN2enO1wS4x`), gravação no Supabase depois da planilha, marcação do resultado no histórico, `event_id` obrigatório; renomeado, movido para a pasta `EduardoESM` e com novo caminho de webhook. Aviso por e-mail mantido. Keep-alive renomeado para o padrão. Site atualizado (novo `ENDPOINT` e `event_id` por sessão) e publicado em produção. Testado de ponta a ponta (planilha, histórico e banco) e o caminho de falha do Supabase; testes apagados |
 | 03/12/2026 | **WhatsApp API oficial:** app Meta `EduardoSM API Oficial` criado no BM `Edu - Tráfego Pago` (não verificado), número de teste reivindicado e IDs registrados na seção 3.4. Token não gerado. Número real banido, aguardando revisão |
+| 03/12/2026 | **WhatsApp API oficial:** criados o fluxo receptor `IQWXn2KwIU92egZV` (pasta `EduardoESM`) e a data table de histórico `yJadnUteGWrnjtEm`. Verificação GET testada (200 com token certo, 403 com errado) e POST de teste gravado. Ainda não ligado na Meta |
