@@ -2,7 +2,7 @@
 
 > Guia de Meta Ads da conta: [`../mednexus.md`](../mednexus.md). **Nunca** gravar valores de tokens ou senhas.
 
-Atualizado em 01/12/2026.
+Atualizado em 03/12/2026.
 
 ## 1. Resumo
 | Item | Valor |
@@ -47,6 +47,8 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 |---|---|---|
 | [Lead Form Nativo 👥](https://docs.google.com/spreadsheets/d/1npTWHf_taXBhGlOT-WFtlt7CvX44sVbKf8WGs8nQhgE/edit#gid=1586709478) | `id` (`l:...`), `created_time` (ISO com fuso, ex. `2026-11-25T07:18:04-05:00`), `phone_number` (`p:+55...`), `Iniciou Conversa?`, `Iniciou Recuperação`, `Erro Umbler` | Webhook do Lead Ads (pode falhar) + automação antiga (colunas de recuperação) |
 | [Conversas 💬](https://docs.google.com/spreadsheets/d/1npTWHf_taXBhGlOT-WFtlt7CvX44sVbKf8WGs8nQhgE/edit#gid=718101807) | Data, Mensagem, Nome, Telefone, `É médico?` (coluna E, lista: SIM, NÃO, Aguardando, Finalizado), Campanha, Conjunto, Anúncio | Webhook da Umbler (A a D, fluxo `7oUC0QOdKQUzALGB`) + fluxo de classificação (só coluna E) |
+| [New Subscriptions 🛒](https://docs.google.com/spreadsheets/d/1npTWHf_taXBhGlOT-WFtlt7CvX44sVbKf8WGs8nQhgE/edit#gid=510373601) | Data, Nome, Email, Telefone, Produto, Oferta, Faturamento, Receita, Método (A a I); `utm_cap-source`, Campanha, Conjunto, Anúncio (J a M, **fórmulas**, não gravar); UF, Cidade, Zip Code (N a P) | **Cliente novo** (1 linha por comprador). Gravada pelo cenário do Make (hoje) ou pelo fluxo do n8n (pronto, ainda desligado da Greenn). Ver seção 8 |
+| [All Payments 🛒](https://docs.google.com/spreadsheets/d/1npTWHf_taXBhGlOT-WFtlt7CvX44sVbKf8WGs8nQhgE/edit#gid=421742527) | mesmas colunas | **Todo pagamento** pago da Greenn (inclui recorrência e comprador antigo) |
 | Leads 👥 (gid 179764332) | coluna `MQL` (DSQ/QLF) | Outra regra, do formulário; **não** é a marcação das conversas |
 
 ## 5. Ativos no n8n
@@ -56,6 +58,7 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 | [Flow \| MedNexus \| Lead Ads \| Sheets > Umbler - Envia template para lead que não iniciou conversa](https://n8n.srv2164786.hstgr.cloud/workflow/pKztD0C0GcKtXdWW) | `pKztD0C0GcKtXdWW` | Publicado em 25/11/2026 |
 | [Flow \| MedNexus \| Geral \| Umbler > Sheets - Classifica se o lead é médico nas conversas](https://n8n.srv2164786.hstgr.cloud/workflow/o2H9aQJKauSqrcJk) | `o2H9aQJKauSqrcJk` | Publicado em 01/12/2026 (10h, 15h e 21h, Brasília) |
 | [Flow \| MedNexus \| Geral \| Umbler > Sheets - Registra conversa iniciada](https://n8n.srv2164786.hstgr.cloud/workflow/7oUC0QOdKQUzALGB) | `7oUC0QOdKQUzALGB` | Publicado (webhook NewChat) |
+| [Flow \| MedNexus \| Geral \| Greenn > Sheets - Registra nova assinatura na aba New Subscriptions](https://n8n.srv2164786.hstgr.cloud/workflow/MKQxr9JxAgs9R1oD) | `MKQxr9JxAgs9R1oD` | Publicado, mas **sem receber vendas**: a Greenn ainda aponta para o Make (última execução 30/11/2026, teste) |
 | Fluxos manuais `... Manual > Umbler - ... (teste)` (inclui `rxVifXzjUOIEWlwh`, lê mensagens de um chat) | vários | Só leitura, apagar depois |
 
 ### Data tables
@@ -80,6 +83,21 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 - API da Umbler: mensagens vêm de `GET /chats/{id}/relative-messages/` com `Take`, `EventAtUTC` (agora) e `Direction=1`. Sem esses parâmetros volta lista vazia. `source`: `Contact` = lead, `Bot` = fluxo, `External` = equipe.
 - Marcação mais fina que a lista de palavras (ex.: "harmonização íntima") fica em Aguardando; dá para trocar por IA quando houver credencial.
 
+## 8. Vendas da Greenn > aba New Subscriptions (investigado em 03/12/2026)
+**Regra de negócio:** `New Subscriptions` = cliente novo, uma linha por comprador. Quem já comprou **não** pode entrar de novo; o pagamento dele vai só para `All Payments`.
+
+| Item | Valor |
+|---|---|
+| Webhook da Greenn hoje | Cenário do **Make** `Assinatura Green > Google Sheets` (id `4800251`, ativo, team My Team `647864`, dono Thiago Costa), data store `MedNexus` (id `88115`) |
+| Chave de duplicidade do Make | `client.id` **da Greenn** (data store). **Não compara e-mail nem telefone** |
+| Chave de duplicidade do n8n | telefone (DDD + 8 últimos dígitos) **ou** e-mail, lendo a própria aba New Subscriptions |
+| Webhook do n8n (pronto) | `https://n8n.srv2164786.hstgr.cloud/webhook/mednexus-geral-greenn-sheets-novas-assinaturas-359b1dfaf25d` |
+| Passo pendente | Trocar a URL do webhook na Greenn para a do n8n **e** desligar o cenário do Make no mesmo momento (só o Eduardo/quem tem a Greenn) |
+
+**Caso Thiago Virgili (03/12/2026):** já estava em New Subscriptions desde 27/08/2026 (2 linhas, mesmo e-mail `thiagovirgili@hotmail.com` e telefone `5518997780775`). Em 03/12 (16:48 UTC) a Greenn mandou nova cobrança do `MedNexus Pro` (R$ 3.000,00, receita R$ 2.879,30). O Make não achou o `client.id` no data store e gravou **linha 116** em New Subscriptions (e a linha correspondente em All Payments, que está correta). O n8n não participou (sem execução em 03/12). Com o fluxo do n8n no ar, essa linha teria sido barrada.
+- **Ação pendente:** limpar A116:I116 da aba New Subscriptions (a tentativa foi bloqueada pelo Google Sheets em 03/12). Valores originais: `03/12/2026 | Thiago Virgili | thiagovirgili@hotmail.com | 5518997780775 | MedNexus Pro | MedNexus Pro | R$ 3.000,00 | R$ 2.879,30 | CREDIT_CARD`. Não tocar nas colunas J a M (fórmulas).
+- Antes de limpar qualquer linha de New Subscriptions, conferir se o e-mail/telefone já existe acima.
+
 ## 9. Legado
 - Existe uma **automação antiga externa** (não está no n8n nem no Make do Eduardo; provável Apps Script na planilha) que envia o mesmo template ~3 min após o lead e preenche `Iniciou Recuperação` / `Erro Umbler`. Usa o usuário Adriano na API. Confirmado no chat do lead da linha 415 em 25/11/2026.
 - Por ordem do Eduardo (25/11/2026), as duas rodam em paralelo: o lead pode receber o template duas vezes.
@@ -88,11 +106,14 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 - [ ] Decidir se a automação antiga será desligada; localizar onde ela está.
 - [ ] Coluna `Iniciou Conversa?` marca SIM em lead que só respondeu depois do template (linha 415): revisar a regra da automação antiga.
 - [ ] Mapear demais funis.
+- [ ] Limpar a linha 116 de New Subscriptions (Thiago Virgili, duplicata de cliente). Ver seção 8.
+- [ ] Migrar a Greenn do Make para o n8n (trocar webhook + desligar o cenário do Make), para a regra de e-mail/telefone valer.
 - [ ] Apagar os fluxos manuais de teste da pasta MedNexus.
 - [ ] Avaliar IA no lugar das palavras-chave na classificação `É médico?` (precisa de credencial de IA no n8n).
 
 ## 11. Histórico de mudanças
 | Data | Mudança |
 |---|---|
+| 03/12/2026 | Documentadas as abas New Subscriptions e All Payments, o fluxo da Greenn e a causa da duplicata do Virgili (Make deduplica por client.id) |
 | 01/12/2026 | Criado e publicado o fluxo que marca `É médico?` nas conversas 3x ao dia (Umbler > Sheets) |
 | 25/11/2026 | Criado o fluxo de recuperação de Lead Ads via Umbler e a tabela de controle; publicado |
