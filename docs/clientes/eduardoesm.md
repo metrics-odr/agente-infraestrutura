@@ -3,7 +3,7 @@
 > **Nunca** gravar valores de tokens ou senhas: só o nome e o local da credencial.
 > Arquivo criado em 01/12/2026, **depois** de os ativos já existirem (o `padrao-n8n.md` pede criar antes). Em 02/12/2026 os ativos foram renomeados para o padrão (`EduardoESM`, funil `Diagnóstico Médico`) e organizados na pasta do cliente.
 
-Atualizado em 02/12/2026.
+Atualizado em 03/12/2026.
 
 ## 1. Resumo
 | Item | Valor |
@@ -42,6 +42,22 @@ Nenhum. O banco de leads, agendamentos e vendas será o Supabase `EduardoSM` (ve
 |---|---|
 | Site | Vercel, projeto `meus-sites`, domínio `metodo-odr.vercel.app` |
 | Banco | Supabase `EduardoSM` (São Paulo, plano gratuito), organização `MetricsODR`: [painel](https://supabase.com/dashboard/project/cbriazmvijhbvuxvbhrq) |
+
+### 3.4 WhatsApp API oficial (Meta Cloud API) — em implantação
+Objetivo (ordem do Eduardo, 03/12/2026): automações no n8n sobre a Cloud API, **coexistência** com o app WhatsApp Business no mesmo número e, no futuro, uma ferramenta própria integrada à API oficial.
+
+| Item | Valor |
+|---|---|
+| App Meta | `EduardoSM API Oficial` (criado em 03/12/2026, modo desenvolvimento, caso de uso "Connect with customers through WhatsApp") |
+| Portfólio empresarial (BM) | `Edu - Tráfego Pago` (`2970383806470035`), **não verificado, aguardando aprovação da Meta** (03/12/2026) |
+| Número de teste da Meta | +1 (555) 153-9921 (envia para até 5 destinatários cadastrados) |
+| Phone Number ID (teste) | `1403371279535108` |
+| Messaging account ID / WABA (teste) | `1178287961317819` |
+| Access token | **Não gerado ainda.** Quando gerar: usuário do sistema no BM, permissões `whatsapp_business_messaging` e `whatsapp_business_management`; guardar como credencial do n8n (nome sugerido: `Cred \| EduardoESM \| WhatsApp Cloud API - token`), nunca no repositório |
+| Número real | **Banido** pelo WhatsApp logo após criar a conta (03/12/2026); aguardando a revisão. Não conectar à API enquanto estiver banido |
+| Webhook | Ainda não configurado. Plano: um receptor único grava a mensagem bruta no Supabase e n8n e a futura ferramenta leem do banco (a Meta aceita uma URL de webhook por app). Campo a assinar: `messages` (e eco das mensagens do app, para a coexistência) |
+
+Os IDs acima são identificadores, não segredos. Os do número de teste serão substituídos pelos do número real quando ele for liberado.
 
 ## 4. Planilhas
 | Planilha | Link / ID | Compartilhada com a conta de serviço? |
@@ -131,6 +147,11 @@ Abas antigas da planilha (`Leads`, `Pesquisa`, `TypeBot`, `CRM`, `Vendas`): orig
 - [ ] Apagar o fluxo `N4flgxSrT1vUJ4G1` (uso único, inativo, sem efeito).
 - [ ] Apagar a credencial `Google account` (genérica, sem uso) no n8n.
 - [ ] Aviso por e-mail não é enviado se a gravação na planilha falhar (lead perdido sem alerta); resolvido pelo payload bruto em data table (pendência acima) ou por um alerta de erro.
+- [ ] **WhatsApp API oficial:** aguardar aprovação da BM e a revisão do número banido; se a revisão falhar, usar chip físico de operadora, aquecer no app WhatsApp Business e só depois conectar.
+- [ ] **WhatsApp API oficial:** cadastrar o celular pessoal como destinatário do número de teste e validar o `hello_world` (Meta, Step 1 do caso de uso).
+- [ ] **WhatsApp API oficial:** gerar token permanente (usuário do sistema) e guardar como credencial do n8n.
+- [ ] **WhatsApp API oficial:** criar o receptor do webhook (n8n) e as tabelas de conversas e mensagens no Supabase (ler o guia do banco antes e mostrar as tabelas ao Eduardo).
+- [ ] **WhatsApp API oficial:** confirmar a disponibilidade da coexistência (Embedded Signup) para o app e o número antes de migrar o número real.
 
 ## 11. Histórico de mudanças
 | Data | Mudança |
@@ -143,3 +164,4 @@ Abas antigas da planilha (`Leads`, `Pesquisa`, `TypeBot`, `CRM`, `Vendas`): orig
 | 01/12/2026 | Guia do banco criado em [`../banco-de-dados-eduardosm.md`](../banco-de-dados-eduardosm.md) |
 | 02/12/2026 | **Banco criado no Supabase**: 7 tabelas (`funis`, `perguntas`, `contatos`, `leads`, `respostas`, `agendamentos`, `vendas`), função `registrar_lead` (normalização, dedup por e-mail/telefone, fusão de contatos, qualidade), funil `diagnostico-medico` com 10 perguntas e a pergunta `acompanhamento` na versão 2 (opções mudaram no formulário). RLS ligada, sem acesso público às tabelas |
 | 02/12/2026 | Workflow do formulário reescrito: data table de histórico (`tDpXcSN2enO1wS4x`), gravação no Supabase depois da planilha, marcação do resultado no histórico, `event_id` obrigatório; renomeado, movido para a pasta `EduardoESM` e com novo caminho de webhook. Aviso por e-mail mantido. Keep-alive renomeado para o padrão. Site atualizado (novo `ENDPOINT` e `event_id` por sessão) e publicado em produção. Testado de ponta a ponta (planilha, histórico e banco) e o caminho de falha do Supabase; testes apagados |
+| 03/12/2026 | **WhatsApp API oficial:** app Meta `EduardoSM API Oficial` criado no BM `Edu - Tráfego Pago` (não verificado), número de teste reivindicado e IDs registrados na seção 3.4. Token não gerado. Número real banido, aguardando revisão |

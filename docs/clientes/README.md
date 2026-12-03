@@ -19,6 +19,6 @@ Regras:
 | `DaviBraga` | Davi Braga | A mapear | — | só em `contas.md` | Ativo |
 | `MayaMassafera` | Maya Massafera | A mapear | — | só em `contas.md` | Ativo |
 | `Agencia` | Operação do Eduardo | `Geral` | Credencial Google compartilhada | [../setup-geral.md](../setup-geral.md) | Ativo |
-| `EduardoESM` | Eduardo ESM (operação própria) | `Diagnóstico Médico`, `Geral` | 2 fluxos publicados (formulário > planilha + Supabase, keep-alive do Supabase) | [eduardoesm.md](eduardoesm.md) · [guia do banco](../banco-de-dados-eduardosm.md) | Ativo |
+| `EduardoESM` | Eduardo ESM (operação própria) | `Diagnóstico Médico`, `Geral` | 2 fluxos publicados (formulário > planilha + Supabase, keep-alive do Supabase). WhatsApp API oficial em implantação (app Meta criado, número de teste; ver §3.4) | [eduardoesm.md](eduardoesm.md) · [guia do banco](../banco-de-dados-eduardosm.md) | Ativo |
 
 Clientes de `contas.md` ainda sem campo definido (Bitribut, Secrê, Império Médico — contas CA4 e CA6 já confirmadas em `contas.md`): definir o nome em PascalCase quando forem ganhar automação ou arquivo próprio.
