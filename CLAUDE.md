@@ -172,6 +172,18 @@ Quando o Eduardo pedir para otimizar a verba com base em resultados de prints:
 - Apresentar a sugestão e esperar a aprovação. **Aprovado, aplicar direto.**
 - Nenhuma campanha ou conjunto que teve a verba alterada pode ficar desativado. Deixar desativado **apenas** o que o Eduardo marcou para pausar.
 
+## Otimização das campanhas OPN (Thata Junqueira, captação de público quente) — método de 03/12/2026
+OPN = funil de **captação** (lead → MQL → agendamento → venda) da Thata, em público quente. Não confundir com EPN (vendas, público frio, dashboard `dash-thata-epn`). Contas: `CA Thata Junqueira` USD (358786128615575) e `[CA] [BRL] Thata Junqueira` (391729148895472); as OPN ativas hoje estão na USD.
+1. **Dados:** dashboard `https://metrics-odr.github.io/dash-thata-opn/` (JSON em `<script id="payload">`; ler com python `-I`, arquivo no scratchpad). Chaves: `meta[]` (por dia/campanha/conjunto/anúncio: `sp` gasto, `ml` MQL do Meta, `cl`, `im`), `leads[]` (por lead: `camp`, `adset`, `ad`, `q`=MQL qualificado, `a`=aplicação/agendou), `agendamentos[]` (`agendamentos`, `reunioes`), `sales[]` (`vendas`, `fat`; poucas linhas), `build` (`sample_min_spend`=100, `sample_min_mqls`=3, `n_dias_corte`=5, `usd_brl_rate`). Nunca usar métricas do gerenciador. Se o link falhar, testar variações do nome antes de pedir print.
+2. **Retrato ao vivo:** `ads_get_ad_entities` (`level: campaign`, `filtering` effective_status IN ACTIVE) para listar as campanhas `OPN |` ativas e o `daily_budget`. Todas são CBO: o orçamento está na campanha, conjuntos não somam.
+3. **Janelas com dados maduros:** o MQL (`q`) é marcado dias depois do cadastro. Excluir os últimos `n_dias_corte` (5) dias e comparar 7, 14 e 30 dias que terminam nesse corte. Dias recentes só servem para ver gasto e volume de leads, nunca para julgar CPMQL.
+4. **Métricas por campanha, conjunto e anúncio:** gasto, leads, CPL, MQLs (soma de `q`), % MQL (q ÷ leads), CPMQL (gasto ÷ q), agendamentos, CPAGD (gasto ÷ agendamentos), vendas. Vale o funil inteiro: CPMQL e CPAGD juntos; só olhar um dos dois engana (em 03/12 a TA 11-10 tinha CPMQL pior que a AD50 mas CPAGD parecido).
+5. **Amostra mínima:** só decidir com gasto ≥ US$ 100 **e** ≥ 3 MQLs na janela. Abaixo disso: "sem amostra", verba mantida e dizer isso. Campanha com menos de 5 dias: não cortar nem escalar.
+6. **Tendência:** comparar 7d × 14d × 30d maduros. Piora em 7d com 14d/30d bons = observar ou reduzir leve; piora nas três = reduzir mais; melhora nas três com volume = candidata a subir.
+7. **Teto do público quente:** público quente satura. Se o gasto sobe e o % MQL e o CPMQL pioram, o limite é o público, não a verba: não escalar. Subir verba só com CPMQL e CPAGD bons nas três janelas e % MQL estável, em passos de até 20 a 30%.
+8. **Meta de CPMQL/CPAGD:** `meta_cpmql` e `meta_cac` vêm vazios na dashboard. Sem meta, usar como referência o CPMQL e o CPAGD históricos de 30d maduros da própria conta e dizer isso; perguntar ao Eduardo se há meta.
+9. **Entrega:** plano sem aplicar, no formato da seção "Otimização de verba" (tabela `Campanha | Valor i | Valor f | Variação líquida | Variação %`, múltiplos de 5, com uma linha de justificativa por campanha), mais campanhas sem amostra e total antes → depois. Esperar aprovação; aprovado, aplicar direto com a skill `gestor-trafego-meta-ads` (retrato, `ads_update_entity`, reativar o que a edição pausar, releitura). Nenhuma campanha ativa pode ficar pausada por causa do ajuste.
+
 ## Campanhas de Repescagem — Método ROAS (ordem do Eduardo, 26/11/2026)
 Repescagem = nova campanha que reaproveita anúncios que **não escalaram por volume, mas tiveram bom ROAS**.
 

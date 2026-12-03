@@ -6,7 +6,7 @@ Regras:
 - Nome do arquivo = campo `Cliente` em minúsculas (`DrThiago` → `drthiago.md`).
 - O campo `Cliente` e os nomes de funil aqui são os oficiais: usar exatamente igual no n8n, nas data tables, nos webhooks e nas pastas.
 - O inventário de ativos do n8n de cada cliente fica **só** no arquivo do cliente.
-- Todo cliente com tráfego pago precisa ter, no arquivo dele, o **link da dashboard** (`metrics-odr.github.io/dash-...`) e a estrutura do payload: é de lá que saem os dados de otimização de verba. Dashboards conhecidas: [Versalhes](https://metrics-odr.github.io/dash-larissa-mentoria/) (Larissa Topper), [Thata EPN](https://metrics-odr.github.io/dash-thata-epn/), [Made in Colors](https://metrics-odr.github.io/dash-madeincolors-store/).
+- Todo cliente com tráfego pago precisa ter, no arquivo dele, o **link da dashboard** (`metrics-odr.github.io/dash-...`) e a estrutura do payload: é de lá que saem os dados de otimização de verba. Dashboards conhecidas: [Versalhes](https://metrics-odr.github.io/dash-larissa-mentoria/) (Larissa Topper), [Thata EPN](https://metrics-odr.github.io/dash-thata-epn/), [Thata OPN](https://metrics-odr.github.io/dash-thata-opn/), [Made in Colors](https://metrics-odr.github.io/dash-madeincolors-store/).
 - Ao criar ou mudar qualquer coisa de um cliente: atualizar o arquivo dele (seções 5, 10 e 11) e a linha dele nesta tabela.
 
 | Cliente (campo) | Nome comercial | Funis | Automações n8n | Arquivo | Status |
