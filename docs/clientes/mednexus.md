@@ -80,11 +80,23 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 - API da Umbler: mensagens vêm de `GET /chats/{id}/relative-messages/` com `Take`, `EventAtUTC` (agora) e `Direction=1`. Sem esses parâmetros volta lista vazia. `source`: `Contact` = lead, `Bot` = fluxo, `External` = equipe.
 - Marcação mais fina que a lista de palavras (ex.: "harmonização íntima") fica em Aguardando; dá para trocar por IA quando houver credencial.
 
+## 8. Falha conhecida: lead que mandou mensagem recebe o template (diagnóstico de 09/12/2026)
+Caso: lead `l:1502402101776215` (+55 41 98481-8175), formulário 11:10:33 (BRT).
+| Hora (BRT) | Evento (lido na Umbler, chat `relative-messages`) |
+|---|---|
+| 11:10:47 | Lead mandou a mensagem do anúncio (`ad: true`, "Preenchi seu formulário...") |
+| 11:13:42 | Automação antiga (usuário Adriano) enviou o template e **criou o contato** na Umbler |
+| 11:14:02 | Fluxo n8n `pKztD0C0GcKtXdWW` consultou o contato: `lastActiveUTC = null` → "não iniciou" → enviou o 2º template |
+| 11:15:38 | **Só agora** a Umbler gravou a mensagem do lead (`createdAtUTC`), ~5 min depois de ela ter sido enviada |
+- Causa: a mensagem de Click-to-WhatsApp chega na Umbler com atraso (aqui ~5 min; o campo `eventAtUTC` mostra a hora real, `createdAtUTC` a hora em que a Umbler recebeu). A checagem de 3 min lê `lastActiveUTC`, que ainda estava vazio. A automação antiga nem confere. Resultado: 2 templates para quem já tinha escrito.
+- Correção pendente (decisão do Eduardo sobre o tempo de espera): ver Pendências.
+
 ## 9. Legado
 - Existe uma **automação antiga externa** (não está no n8n nem no Make do Eduardo; provável Apps Script na planilha) que envia o mesmo template ~3 min após o lead e preenche `Iniciou Recuperação` / `Erro Umbler`. Usa o usuário Adriano na API. Confirmado no chat do lead da linha 415 em 25/11/2026.
 - Por ordem do Eduardo (25/11/2026), as duas rodam em paralelo: o lead pode receber o template duas vezes.
 
 ## 10. Pendências
+- [ ] Corrigir o atraso da Umbler: aumentar a espera da checagem (hoje 3 min; a mensagem do anúncio levou ~5 min) ou reconferir `lastActiveUTC` logo antes de enviar; e desligar a automação antiga (causa o 2º template).
 - [ ] Decidir se a automação antiga será desligada; localizar onde ela está.
 - [ ] Coluna `Iniciou Conversa?` marca SIM em lead que só respondeu depois do template (linha 415): revisar a regra da automação antiga.
 - [ ] Mapear demais funis.
@@ -94,5 +106,6 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 ## 11. Histórico de mudanças
 | Data | Mudança |
 |---|---|
+| 09/12/2026 | Diagnosticado o template enviado a lead que já tinha escrito (atraso da Umbler); fluxo manual `rxVifXzjUOIEWlwh` apontado para o telefone do caso (só leitura) |
 | 01/12/2026 | Criado e publicado o fluxo que marca `É médico?` nas conversas 3x ao dia (Umbler > Sheets) |
 | 25/11/2026 | Criado o fluxo de recuperação de Lead Ads via Umbler e a tabela de controle; publicado |
