@@ -19,7 +19,7 @@ Atualizado em 01/12/2026.
 | Origem do lead | Formulário nativo do Meta (`Form MedNexus-copy`) → aba Lead Form Nativo 👥 → WhatsApp Oficial (Umbler) |
 | Campanhas Meta | `MEDNEXUS | ... | LEAD-ADS | ...` |
 | Fluxos n8n | `Flow | MedNexus | Lead Ads | Sheets > Umbler - Envia template para lead que não iniciou conversa` |
-| Regras | Lead que não mandou mensagem em 3 min recebe o template de recuperação |
+| Regras | Lead que não mandou mensagem em 10 min recebe o template de recuperação |
 
 ## 3. Contas e sistemas
 ### 3.1 Meta Ads
@@ -70,7 +70,7 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 | `Cred | ESM | Google Service Account account` (`6deuhYvp4Sfr43Qc`) | Leitura da planilha |
 
 ## 6. Regras do fluxo de recuperação
-- Roda a cada minuto; considera só leads criados depois de 25/11/2026 12:05 (BRT), com 3 a 60 min de idade.
+- Roda a cada minuto; considera só leads criados depois de 25/11/2026 12:05 (BRT), com 10 a 60 min de idade (espera subiu de 3 para 10 min em 09/12/2026, por causa do atraso da Umbler).
 - "Iniciou conversa" = o lead mandou mensagem no canal oficial a partir de 15 min antes do formulário (`lastActiveUTC` do contato na Umbler). Não usa a aba Conversas.
 - Não iniciou: envia o template e grava o resultado na tabela. Não escreve na planilha.
 
@@ -89,14 +89,14 @@ Caso: lead `l:1502402101776215` (+55 41 98481-8175), formulário 11:10:33 (BRT).
 | 11:14:02 | Fluxo n8n `pKztD0C0GcKtXdWW` consultou o contato: `lastActiveUTC = null` → "não iniciou" → enviou o 2º template |
 | 11:15:38 | **Só agora** a Umbler gravou a mensagem do lead (`createdAtUTC`), ~5 min depois de ela ter sido enviada |
 - Causa: a mensagem de Click-to-WhatsApp chega na Umbler com atraso (aqui ~5 min; o campo `eventAtUTC` mostra a hora real, `createdAtUTC` a hora em que a Umbler recebeu). A checagem de 3 min lê `lastActiveUTC`, que ainda estava vazio. A automação antiga nem confere. Resultado: 2 templates para quem já tinha escrito.
-- Correção pendente (decisão do Eduardo sobre o tempo de espera): ver Pendências.
+- Correção aplicada em 09/12/2026: espera da checagem de 3 para 10 min (`ESPERA_MIN` no nó `Selecionar leads prontos`). A automação antiga continua ligada e segue mandando o 2º template.
 
 ## 9. Legado
 - Existe uma **automação antiga externa** (não está no n8n nem no Make do Eduardo; provável Apps Script na planilha) que envia o mesmo template ~3 min após o lead e preenche `Iniciou Recuperação` / `Erro Umbler`. Usa o usuário Adriano na API. Confirmado no chat do lead da linha 415 em 25/11/2026.
 - Por ordem do Eduardo (25/11/2026), as duas rodam em paralelo: o lead pode receber o template duas vezes.
 
 ## 10. Pendências
-- [ ] Corrigir o atraso da Umbler: aumentar a espera da checagem (hoje 3 min; a mensagem do anúncio levou ~5 min) ou reconferir `lastActiveUTC` logo antes de enviar; e desligar a automação antiga (causa o 2º template).
+- [ ] Desligar a automação antiga (ela manda o template em 3 min sem conferir e causa o 2º template).
 - [ ] Decidir se a automação antiga será desligada; localizar onde ela está.
 - [ ] Coluna `Iniciou Conversa?` marca SIM em lead que só respondeu depois do template (linha 415): revisar a regra da automação antiga.
 - [ ] Mapear demais funis.
@@ -106,6 +106,7 @@ Caso: lead `l:1502402101776215` (+55 41 98481-8175), formulário 11:10:33 (BRT).
 ## 11. Histórico de mudanças
 | Data | Mudança |
 |---|---|
+| 09/12/2026 | Espera do fluxo de recuperação de 3 para 10 min (publicado) |
 | 09/12/2026 | Diagnosticado o template enviado a lead que já tinha escrito (atraso da Umbler); fluxo manual `rxVifXzjUOIEWlwh` apontado para o telefone do caso (só leitura) |
 | 01/12/2026 | Criado e publicado o fluxo que marca `É médico?` nas conversas 3x ao dia (Umbler > Sheets) |
 | 25/11/2026 | Criado o fluxo de recuperação de Lead Ads via Umbler e a tabela de controle; publicado |
