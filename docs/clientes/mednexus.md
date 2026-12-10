@@ -2,7 +2,7 @@
 
 > Guia de Meta Ads da conta: [`../mednexus.md`](../mednexus.md). **Nunca** gravar valores de tokens ou senhas.
 
-Atualizado em 01/12/2026.
+Atualizado em 10/12/2026.
 
 ## 1. Resumo
 | Item | Valor |
@@ -72,7 +72,8 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 ## 6. Regras do fluxo de recuperação
 - Roda a cada minuto; considera só leads criados depois de 25/11/2026 12:05 (BRT), com 10 a 60 min de idade (espera subiu de 3 para 10 min em 09/12/2026, por causa do atraso da Umbler).
 - "Iniciou conversa" = o lead mandou mensagem no canal oficial a partir de 15 min antes do formulário (`lastActiveUTC` do contato na Umbler). Não usa a aba Conversas.
-- Não iniciou: envia o template e grava o resultado na tabela. Não escreve na planilha.
+- Não iniciou: envia o template e grava o resultado na tabela.
+- Desde 10/12/2026, depois do envio com sucesso o fluxo lê a aba Conversas e, se não houver linha `[Recuperação]` com o telefone (hoje ou ontem), acrescenta uma (A Data, B mensagem do template, C vazio, D telefone só com dígitos). Motivo: a Umbler **não** dispara o webhook NewChat para conversa aberta só pelo template; as linhas `[Recuperação]` que apareciam na planilha vinham da automação antiga (só quando ela marcava `Iniciou Recuperação`). Lead que só o n8n atendeu ficava sem linha (caso +55 14 99837-9753, 09/12).
 
 ## 7. Classificação "É médico?" nas conversas (01/12/2026)
 - Fluxo `o2H9aQJKauSqrcJk`, 3x ao dia. Lê a aba Conversas, pega linhas com E vazio de hoje e ontem e linhas `Aguardando` dos últimos 7 dias, busca a conversa na Umbler pelo telefone e grava só a coluna E. Nunca altera SIM, NÃO ou Finalizado.
@@ -106,6 +107,7 @@ Caso: lead `l:1502402101776215` (+55 41 98481-8175), formulário 11:10:33 (BRT).
 ## 11. Histórico de mudanças
 | Data | Mudança |
 |---|---|
+| 10/12/2026 | Fluxo de recuperação passou a gravar a linha `[Recuperação]` na aba Conversas (com checagem de duplicata); linha do +55 14 99837-9753 lançada à mão |
 | 09/12/2026 | Espera do fluxo de recuperação de 3 para 10 min (publicado) |
 | 09/12/2026 | Diagnosticado o template enviado a lead que já tinha escrito (atraso da Umbler); fluxo manual `rxVifXzjUOIEWlwh` apontado para o telefone do caso (só leitura) |
 | 01/12/2026 | Criado e publicado o fluxo que marca `É médico?` nas conversas 3x ao dia (Umbler > Sheets) |
