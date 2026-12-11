@@ -161,6 +161,8 @@ Observações:
 - Facebook (lead ads nativo do Kommo): aparece no menu lateral, **estado de conexão Não verificado**.
 - **Agente de IA** do Kommo "Clínica Médica Contour assistente de suporte": **Desativado** (Visto em print). Não atua.
 
+**Metadados do anúncio na mensagem (Verificado em 11/12/2026, execução n8n `55966`, lead `57376417`):** o webhook `unsorted.add` de WhatsApp (canal **WhatsApp Lite**, `com.amocrm.amocrmwa`) traz só nome, telefone, `chat_id`, texto, `source_id` `23084963` e `pipeline_id`. **Não traz nenhum dado do anúncio** (sem `referral`, `ad_id`, `ctwa_clid`, `source_url`, `headline`). Os campos de rastreamento do lead (Meta Ads ref/fonte/ID criativo/campanha/conjunto/anúncio, UTMs, fbclid, ttclid…) ficam vazios (0 de 18) porque o Kommo não recebe esse dado pelo WhatsApp Lite. **Não verificado:** se o lead lido por `GET /api/v4/leads/<id>` tem algo a mais.
+
 ### 2.9 Webhooks configurados no Kommo (Visto em print / documentado)
 | Onde | Evento | URL de destino |
 |---|---|---|
