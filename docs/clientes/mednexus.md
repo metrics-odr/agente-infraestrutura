@@ -2,7 +2,7 @@
 
 > Guia de Meta Ads da conta: [`../mednexus.md`](../mednexus.md). **Nunca** gravar valores de tokens ou senhas.
 
-Atualizado em 10/12/2026.
+Atualizado em 11/12/2026.
 
 ## 1. Resumo
 | Item | Valor |
@@ -56,12 +56,15 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 | [Flow \| MedNexus \| Lead Ads \| Sheets > Umbler - Envia template para lead que não iniciou conversa](https://n8n.srv2164786.hstgr.cloud/workflow/pKztD0C0GcKtXdWW) | `pKztD0C0GcKtXdWW` | Publicado em 25/11/2026 |
 | [Flow \| MedNexus \| Geral \| Umbler > Sheets - Classifica se o lead é médico nas conversas](https://n8n.srv2164786.hstgr.cloud/workflow/o2H9aQJKauSqrcJk) | `o2H9aQJKauSqrcJk` | Publicado em 01/12/2026 (10h, 15h e 21h, Brasília) |
 | [Flow \| MedNexus \| Geral \| Umbler > Sheets - Registra conversa iniciada](https://n8n.srv2164786.hstgr.cloud/workflow/7oUC0QOdKQUzALGB) | `7oUC0QOdKQUzALGB` | Publicado (webhook NewChat) |
+| [Flow \| MedNexus \| Geral \| Agendado > Meta Ads - Pausa campanhas ao chegar em R$ 600 de gasto no dia](https://n8n.srv2164786.hstgr.cloud/workflow/t3qTIPUVzNypLQiF) | `t3qTIPUVzNypLQiF` | **Criado em 11/12/2026, NÃO publicado**: falta a credencial do Meta (ver seção 12) |
 | Fluxos manuais `... Manual > Umbler - ... (teste)` (inclui `rxVifXzjUOIEWlwh`, lê mensagens de um chat) | vários | Só leitura, apagar depois |
 
 ### Data tables
 | Nome | ID | Colunas | Para quê |
 |---|---|---|---|
 | Table \| MedNexus \| Lead Ads \| Leads conferidos na Umbler (anti-duplicata) | `VEPTHg2QPq4ZmDXd` | lead_ads_id, telefone, resultado (`template_enviado`, `erro_envio`, `iniciou_conversa`, `sem_telefone_valido`), umbler_http, umbler_mensagem_id, erro, lead_criado_em, registrado_em | 1 conferência/envio por lead e log do resultado |
+
+| Table \| MedNexus \| Geral \| Pausas pelo limite diário de gasto (histórico) | `MfpisII42eXvTWGq` | registrado_em, conta_id, campanha_id, campanha_nome, gasto_dia_total, limite, resultado (`pausada`, `erro_pausa`), erro | 1 linha por campanha pausada pelo limite diário |
 
 ### Credenciais
 | Nome | Status |
@@ -107,8 +110,17 @@ Caso: lead `l:1502402101776215` (+55 41 98481-8175), formulário 11:10:33 (BRT).
 ## 11. Histórico de mudanças
 | Data | Mudança |
 |---|---|
+| 11/12/2026 | Criado (despublicado) o fluxo `t3qTIPUVzNypLQiF` que pausa as campanhas das 2 contas ao somar R$ 600 de gasto no dia, e a tabela `MfpisII42eXvTWGq`; falta a credencial do Meta (seção 12) |
 | 10/12/2026 | Fluxo de recuperação passou a gravar a linha `[Recuperação]` na aba Conversas (com checagem de duplicata); linha do +55 14 99837-9753 lançada à mão |
 | 09/12/2026 | Espera do fluxo de recuperação de 3 para 10 min (publicado) |
 | 09/12/2026 | Diagnosticado o template enviado a lead que já tinha escrito (atraso da Umbler); fluxo manual `rxVifXzjUOIEWlwh` apontado para o telefone do caso (só leitura) |
 | 01/12/2026 | Criado e publicado o fluxo que marca `É médico?` nas conversas 3x ao dia (Umbler > Sheets) |
 | 25/11/2026 | Criado o fluxo de recuperação de Lead Ads via Umbler e a tabela de controle; publicado |
+
+## 12. Limite diário de R$ 600 (as 2 contas somadas) - criado em 11/12/2026
+- Pedido do Eduardo: pausar as campanhas MedNexus quando o gasto do dia, somando **CA1 `900675294624191` + CA2 `621590540931248`**, chegar a R$ 600. A regra automatizada do Meta não funcionou bem, então a pausa é **campanha por campanha**, pelo n8n.
+- Fluxo `t3qTIPUVzNypLQiF`, a cada 5 min: lê `act_<id>/insights` (`date_preset=today`, `level=account`, fuso America/Sao_Paulo nas duas contas) pela API do Meta, soma. Se >= R$ 600: lista as campanhas `ACTIVE` de cada conta e faz `POST /<campanha_id>` com `status=PAUSED`; grava cada pausa na tabela de histórico. Campanha que já estava pausada não é tocada; conjuntos e anúncios também não.
+- Fonte do gasto: **API do Meta, não a planilha**. A aba `Meta Ads 📥` da Planilha Central só tem o gasto por anúncio e dia, sem horário de atualização conhecido (não achei quem a alimenta; Make do Eduardo sem acesso pelo conector). Em 11/12 a API marcava CA1 R$ 56,48 + CA2 R$ 102,34 = R$ 158,82.
+- O total usa o gasto **da conta**, não só o das campanhas ativas: no mesmo dia CA1 tinha R$ 56,48 na conta contra R$ 22,30 nas ativas (campanhas já pausadas também gastaram).
+- Limites conhecidos: (1) o Meta atrasa o relatório alguns minutos, então o gasto passa de R$ 600 antes da pausa (verba diária ativa hoje: CA1 R$ 250 + CA2 vários conjuntos); (2) o fluxo **só pausa**, não reativa no dia seguinte; (3) campanha reativada no mesmo dia depois do limite é pausada de novo na rodada seguinte.
+- **Pendência do Eduardo (único passo que eu não consigo fazer):** o n8n não tinha nenhuma credencial do Meta e não existe ferramenta para criar credencial com token. Criar um usuário do sistema no BM Mednexus (`917258955839990`) com as duas contas atribuídas e permissão `ads_management`, gerar o token, criar a credencial **Bearer Auth** `Cred | MedNexus | Meta Ads API - BM Mednexus` em [Credenciais](https://n8n.srv2164786.hstgr.cloud/home/credentials) e escolhê-la nos 3 nós HTTP do fluxo (`Buscar gasto do dia na conta`, `Buscar campanhas ativas da conta`, `Pausar campanha`). Depois: testar com limite baixo e publicar.
