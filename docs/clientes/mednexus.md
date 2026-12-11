@@ -56,7 +56,7 @@ Endpoints usados: `GET /contacts/phone/` (contato pelo telefone, com `channels[]
 | [Flow \| MedNexus \| Lead Ads \| Sheets > Umbler - Envia template para lead que não iniciou conversa](https://n8n.srv2164786.hstgr.cloud/workflow/pKztD0C0GcKtXdWW) | `pKztD0C0GcKtXdWW` | Publicado em 25/11/2026 |
 | [Flow \| MedNexus \| Geral \| Umbler > Sheets - Classifica se o lead é médico nas conversas](https://n8n.srv2164786.hstgr.cloud/workflow/o2H9aQJKauSqrcJk) | `o2H9aQJKauSqrcJk` | Publicado em 01/12/2026 (10h, 15h e 21h, Brasília) |
 | [Flow \| MedNexus \| Geral \| Umbler > Sheets - Registra conversa iniciada](https://n8n.srv2164786.hstgr.cloud/workflow/7oUC0QOdKQUzALGB) | `7oUC0QOdKQUzALGB` | Publicado (webhook NewChat) |
-| [Flow \| MedNexus \| Geral \| Agendado > Meta Ads - Pausa campanhas ao chegar em R$ 600 de gasto no dia](https://n8n.srv2164786.hstgr.cloud/workflow/t3qTIPUVzNypLQiF) | `t3qTIPUVzNypLQiF` | **Criado em 11/12/2026, NÃO publicado**: credencial `Cred | MedNexus | Meta Ads API - BM Mednexus` (`wGIFBxXLq87nFuJD`) ligada nos 3 nós HTTP; leitura testada (exec. 55971: R$ 191,35 somados, sem pausa). Falta testar a escrita (pausa) e publicar (ver seção 12) |
+| [Flow \| MedNexus \| Geral \| Agendado > Meta Ads - Pausa campanhas ao chegar em R$ 600 de gasto no dia](https://n8n.srv2164786.hstgr.cloud/workflow/t3qTIPUVzNypLQiF) | `t3qTIPUVzNypLQiF` | **PUBLICADO em 11/12/2026** (roda a cada 5 min, Graph API v27.0, limite R$ 600): credencial `Cred | MedNexus | Meta Ads API - BM Mednexus` (`wGIFBxXLq87nFuJD`); leitura (exec. 55971) e pausa (exec. 55978, limite de teste R$ 150, 6 campanhas pausadas e depois reativadas) testadas. Ver seção 12 |
 | Fluxos manuais `... Manual > Umbler - ... (teste)` (inclui `rxVifXzjUOIEWlwh`, lê mensagens de um chat) | vários | Só leitura, apagar depois |
 
 ### Data tables
@@ -110,7 +110,7 @@ Caso: lead `l:1502402101776215` (+55 41 98481-8175), formulário 11:10:33 (BRT).
 ## 11. Histórico de mudanças
 | Data | Mudança |
 |---|---|
-| 11/12/2026 | Criado (despublicado) o fluxo `t3qTIPUVzNypLQiF` que pausa as campanhas das 2 contas ao somar R$ 600 de gasto no dia, e a tabela `MfpisII42eXvTWGq`; credencial do Meta ligada e leitura testada em 11/12/2026 (exec. 55971); falta testar a pausa e publicar (seção 12) |
+| 11/12/2026 | Criado (despublicado) o fluxo `t3qTIPUVzNypLQiF` que pausa as campanhas das 2 contas ao somar R$ 600 de gasto no dia, e a tabela `MfpisII42eXvTWGq`; credencial ligada, leitura e pausa testadas (exec. 55971 e 55978), 6 campanhas reativadas após o teste e fluxo publicado em 11/12/2026 (seção 12) |
 | 10/12/2026 | Fluxo de recuperação passou a gravar a linha `[Recuperação]` na aba Conversas (com checagem de duplicata); linha do +55 14 99837-9753 lançada à mão |
 | 09/12/2026 | Espera do fluxo de recuperação de 3 para 10 min (publicado) |
 | 09/12/2026 | Diagnosticado o template enviado a lead que já tinha escrito (atraso da Umbler); fluxo manual `rxVifXzjUOIEWlwh` apontado para o telefone do caso (só leitura) |
