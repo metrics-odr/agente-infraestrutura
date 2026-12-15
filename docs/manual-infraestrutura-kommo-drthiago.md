@@ -210,7 +210,7 @@ A conta de serviço do Google (`automations@gen-lang-client-0448992217.iam.gserv
 ### 4.1 Fluxos (Verificado)
 | Nome | ID | Status | Faz |
 |---|---|---|---|
-| `Flow \| DrThiago \| WhatsApp \| Kommo > Sheets - Registra conversas iniciadas do Instagram` | `qPWy230Z8Cw5N8Uj` | Publicado | Webhook → filtra mensagem por frases → 1 linha por telefone na aba Conversas |
+| `Flow \| DrThiago \| WhatsApp \| Kommo > Sheets - Registra conversas iniciadas do Instagram` | `qPWy230Z8Cw5N8Uj` | Publicado | Webhook → (sem filtro de frases desde 15/12/2026) → 1 linha por telefone na aba Conversas |
 | `Flow \| DrThiago \| Geral \| Kommo > Sheets - Registra leads agendados` | `iK9iVYgAMyxVUUyU` | Publicado | Webhook de AGENDADO → busca lead/contato na API → aba Agendamentos |
 | `Flow \| DrThiago \| Geral \| Manual > Sheets - Regrava agendados sobrescritos (uso único)` | `PCyRC8FsN6p1q9Qw` | Já executado | Pode ser apagado |
 | `Flow \| DrThiago \| Geral \| Manual > Kommo - Diagnostica webhook de Agendado (leitura, uso único)` | `OCbnlcyJc6oGymSC` | **Inativo, criado em 30/11/2026** | **Usar este para diagnóstico:** 4 GET (webhooks, leads em AGENDADO, entradas em AGENDADO, usuários) |

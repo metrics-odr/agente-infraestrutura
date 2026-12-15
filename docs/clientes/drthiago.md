@@ -39,9 +39,9 @@ Atualizado em 20/11/2026. **Estado completo do Kommo: [Manual de Infraestrutura]
 | Campanhas Meta | A preencher |
 | Fluxos n8n | [`Flow \| DrThiago \| WhatsApp \| Kommo > Sheets - Registra conversas iniciadas do Instagram`](https://n8n.srv2164786.hstgr.cloud/workflow/qPWy230Z8Cw5N8Uj) |
 | Abas da planilha | [`Conversas Iniciadas 💬`](https://docs.google.com/spreadsheets/d/1EcPFdCtd75HNN8xz4B7UU2KjSSkEYW4MkQRYgQArnRk/edit#gid=718101807) |
-| Regras | A mensagem entra se CONTÉM qualquer frase da tabela `Frases da Primeira Mensagem` (sem diferenciar maiúsculas e acentos). 1 linha por telefone. Só lê `unsorted.add` |
+| Regras | **Desde 15/12/2026 entra TODA conversa nova, qualquer mensagem inicial** (filtro de frases removido, ordem do Eduardo). 1 linha por telefone (só conversas NOVAS; mensagens seguintes da mesma conversa não gravam). Só lê `unsorted.add`: lead criado por outro caminho (Manychat, manual, já dentro de funil) não chega |
 
-Frases atuais: `Olá! Vim do Instagram e queria agendar uma consulta com Dr. Thiago`, `Olá! Posso ter mais informações sobre isso?`, `Olá! Posso ter mais informações sobre a consulta?` (as duas últimas adicionadas em 16/11 depois que o anúncio mudou de mensagem). **Para trocar a mensagem do anúncio, editar a tabela de frases** ([Data tables](https://n8n.srv2164786.hstgr.cloud/home/datatables)) (não precisa republicar o fluxo).
+(Histórico, não usado mais desde 15/12/2026) frases atuais: `Olá! Vim do Instagram e queria agendar uma consulta com Dr. Thiago`, `Olá! Posso ter mais informações sobre isso?`, `Olá! Posso ter mais informações sobre a consulta?` (as duas últimas adicionadas em 16/11 depois que o anúncio mudou de mensagem). **Para trocar a mensagem do anúncio, editar a tabela de frases** ([Data tables](https://n8n.srv2164786.hstgr.cloud/home/datatables)) (não precisa republicar o fluxo).
 
 ### 2.2 Geral (etapas do Kommo, todos os leads)
 | Item | Valor |
@@ -116,7 +116,7 @@ Abrir em [Data tables](https://n8n.srv2164786.hstgr.cloud/home/datatables).
 
 | Nome | ID | Colunas | Para quê |
 |---|---|---|---|
-| `Table \| DrThiago \| WhatsApp \| Frases da Primeira Mensagem` | `R6S6DOuurjZMzzho` | frase | Frases aceitas na primeira mensagem |
+| `Table \| DrThiago \| WhatsApp \| Frases da Primeira Mensagem` | `R6S6DOuurjZMzzho` | frase | **Sem uso desde 15/12/2026** (filtro removido) |
 | `Table \| DrThiago \| WhatsApp \| Conversas registradas (anti-duplicata)` | `rl3pVO73UzAPoMmP` | chave, telefone, lead_id, registrado_em | Telefones já registrados em Conversas |
 | `Table \| DrThiago \| Geral \| Agendamentos registrados (anti-duplicata)` | `6EpypQN05XhKHaAw` | lead_id, telefone, registrado_em | Leads já registrados em Agendamentos |
 | `Table \| DrThiago \| Lead Ads \| Leads do formulário registrados (anti-duplicata)` | `EbiBgy55PbLmHgmh` | lead_ads_id, telefone, resultado, kommo_lead_id, registrado_em | Leads do formulário já tratados (`criado_em_leads_de_entrada`, `ja_existia_no_kommo`, `sem_telefone_valido`) |
@@ -173,6 +173,9 @@ Abrir em [Data tables](https://n8n.srv2164786.hstgr.cloud/home/datatables).
 - [ ] Webhook da Zale (`app.zaleagenteia.com`) na conta do Kommo: confirmar o que é (manual do Kommo §2.9).
 - [ ] Apagar o [fluxo de leitura do Kommo](https://n8n.srv2164786.hstgr.cloud/workflow/2cqdDHyFGAZOu0lz) (uso único).
 
+- [ ] **Atribuição reversa automática** (Meta por hora × hora do agendamento → colunas E–H de `Agendamentos 📅`): bloqueada por token Graph com `ads_read` da conta `1798165994636924` salvo como credencial do n8n (o token CAPI não deve ser reutilizado/copiado).
+- [ ] Regravar na aba Conversas os 8 agendados de 10–14/12 sem linha (entraram por caminho fora do `unsorted.add`).
+
 ## 11. Histórico de mudanças
 | Data | Mudança |
 |---|---|
@@ -199,3 +202,5 @@ Abrir em [Data tables](https://n8n.srv2164786.hstgr.cloud/home/datatables).
 | 16/11/2026 | Diagnóstico: Conversas parou em 15/11 18:27. Webhook de lead de entrada estava com URL inexistente (404) e a URL certa recebia só avisos de mudança de etapa (descartados) |
 | 16/11/2026 | Diagnóstico "nenhum lead na planilha": webhook já chegava com `unsorted.add`, mas o anúncio passou a usar outra mensagem ("Olá! Posso ter mais informações sobre isso?" / "...sobre a consulta?") e o filtro descartava. Frases adicionadas na tabela. Descartados antes disso (ex.: lead 56445977 Mariana Lopes, 14:15; 56455433 Gil, 16:18) não foram regravados |
 | 16/11/2026 | 17 leads perdidos reenviados pelo próprio fluxo de Conversas (só data, ID e mensagem padrão; sem nome/telefone). No controle anti-duplicata entram com chave `lead_<id>` |
+| 15/12/2026 | Fluxo de Conversas `qPWy230Z8Cw5N8Uj` sem filtro de frases: toda conversa nova entra (1 linha por telefone). Tabela de frases ficou sem uso |
+| 15/12/2026 | Dash `metrics-odr/dash-dr-thiago-virgili` (https://metrics-odr.github.io/dash-dr-thiago-virgili/, build a cada ~30 min, lê a planilha por CSV, ver `CLAUDE.md` do repo): o "Tráfego Pago" (`o=1`) vinha só da mensagem padrão. Commit `aec9bbc` passa a ler, na aba `Agendamentos 📅`, colunas opcionais **Origem** ("Tráfego Pago"), **Campanha (Meta)**, **Conjunto (Meta)**, **Anúncio (Meta)**; com Origem preenchida o agendamento conta como tráfego pago e a página Agendamentos mostra campanha · anúncio. **Colunas ainda não criadas na planilha e fluxo de atribuição ainda não construído** (falta token Graph com `ads_read`; ver pendências) |
