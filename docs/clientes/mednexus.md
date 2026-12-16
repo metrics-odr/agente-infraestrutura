@@ -2,7 +2,7 @@
 
 > Guia de Meta Ads da conta: [`../mednexus.md`](../mednexus.md). **Nunca** gravar valores de tokens ou senhas.
 
-Atualizado em 11/12/2026.
+Atualizado em 16/12/2026.
 
 ## 1. Resumo
 | Item | Valor |
@@ -110,6 +110,7 @@ Caso: lead `l:1502402101776215` (+55 41 98481-8175), formulário 11:10:33 (BRT).
 ## 11. Histórico de mudanças
 | Data | Mudança |
 |---|---|
+| 16/12/2026 | Diagnosticada a aba Conversas com mensagens que não são de lead novo (seção 13); nada alterado no fluxo `7oUC0QOdKQUzALGB`, correção aguarda decisão |
 | 16/12/2026 | Fluxo `t3qTIPUVzNypLQiF`: limite de R$ 600 (gasto sem imposto) trocado por **R$ 300 com imposto** (gasto da API x 1,13806) e criada a **reativação às 0h** (campanhas que o próprio fluxo pausou). Testado: leitura com imposto (exec. 71289) e reativação ponta a ponta (exec. 71292, campanha reativada e relida no Meta). Seis pausas de 11/12 fechadas no histórico como `reativada` para não serem reativadas por engano (seção 12) |
 | 11/12/2026 | Criado (despublicado) o fluxo `t3qTIPUVzNypLQiF` que pausa as campanhas das 2 contas ao somar R$ 600 de gasto no dia, e a tabela `MfpisII42eXvTWGq`; credencial ligada, leitura e pausa testadas (exec. 55971 e 55978), 6 campanhas reativadas após o teste e fluxo publicado em 11/12/2026 (seção 12) |
 | 10/12/2026 | Fluxo de recuperação passou a gravar a linha `[Recuperação]` na aba Conversas (com checagem de duplicata); linha do +55 14 99837-9753 lançada à mão |
@@ -129,3 +130,10 @@ Caso: lead `l:1502402101776215` (+55 41 98481-8175), formulário 11:10:33 (BRT).
 - Fonte do gasto: **API do Meta, não a planilha**. O total usa o gasto **da conta** (campanhas já pausadas também gastaram).
 - Limites conhecidos: (1) o Meta atrasa o relatório alguns minutos, então o gasto passa de R$ 300 antes da pausa; (2) campanha reativada à mão no mesmo dia depois do limite é pausada de novo na rodada seguinte; (3) se o fluxo ficar fora do ar à 0h, a reativação só acontece na noite seguinte (a janela de 3 dias cobre isso); (4) o fator de imposto é fixo no nó.
 - Pendência: nenhuma da parte do Eduardo (credencial ligada em 11/12/2026).
+
+## 13. Aba Conversas com mensagens que não são de lead novo (diagnóstico de 16/12/2026)
+- Sintoma: linhas de 16/12 (1335 em diante) com "Boa tarde! Gostaria de continuar o atendimento?", "Por falta de retorno, vou finalizar o atendimento.", "Qual a sua área de atuação?", "Segue link da reunião", etc., todas com campanha `não encontrado`.
+- Causa (lida nas execuções 73149 e 73169 do fluxo `7oUC0QOdKQUzALGB`): o webhook da Umbler manda o evento `NewChat` para **todo chat novo**, inclusive os abertos pela própria equipe ou pelo bot para contato antigo. Nesses payloads `LastMessage.Source` é `External` (equipe) ou `Bot`, o contato tem `LastActiveUTC` de meses atrás (ex.: 2026-07) e a mensagem é enviada, não recebida. O fluxo grava tudo sem filtro (só tem anti-duplicata zero, como descrito na regra do fluxo).
+- Não é falha de execução: todas as execuções do dia estão `success`. É a ausência de filtro.
+- Correção proposta (não aplicada): gravar só quando `LastMessage.Source = "Contact"` (lead escreveu primeiro), ou quando o evento vier de lead de formulário/anúncio (mensagem com `Ad` preenchido ou texto `[Recuperação]`). Validar antes contra o histórico de webhooks (`CUJMISycDPGrbBCa`, coluna `payload`) para não perder linhas legítimas.
+- Efeito colateral a considerar: a classificação `É médico?` (fluxo `o2H9aQJKauSqrcJk`) também processa essas linhas e as marca como Aguardando/Finalizado.
