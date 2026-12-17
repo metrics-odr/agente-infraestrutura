@@ -2,7 +2,7 @@
 
 > Guia de Meta Ads da conta: [`../mednexus.md`](../mednexus.md). **Nunca** gravar valores de tokens ou senhas.
 
-Atualizado em 16/12/2026.
+Atualizado em 17/12/2026.
 
 ## 1. Resumo
 | Item | Valor |
@@ -110,6 +110,7 @@ Caso: lead `l:1502402101776215` (+55 41 98481-8175), formulário 11:10:33 (BRT).
 ## 11. Histórico de mudanças
 | Data | Mudança |
 |---|---|
+| 17/12/2026 | Fluxo `t3qTIPUVzNypLQiF`: corrigida a **re-pausa logo após a reativação das 0h** (seção 12.1). Gasto do dia passou de `date_preset=today` para `time_range` com a data de hoje (Brasília) e a soma ignora linha de outro dia. Publicado (versão `47d64300`); teste manual exec. 76233 ok |
 | 16/12/2026 | Diagnosticada a aba Conversas com mensagens que não são de lead novo (seção 13); nada alterado no fluxo `7oUC0QOdKQUzALGB`, correção aguarda decisão |
 | 16/12/2026 | Fluxo `t3qTIPUVzNypLQiF`: limite de R$ 600 (gasto sem imposto) trocado por **R$ 300 com imposto** (gasto da API x 1,13806) e criada a **reativação às 0h** (campanhas que o próprio fluxo pausou). Testado: leitura com imposto (exec. 71289) e reativação ponta a ponta (exec. 71292, campanha reativada e relida no Meta). Seis pausas de 11/12 fechadas no histórico como `reativada` para não serem reativadas por engano (seção 12) |
 | 11/12/2026 | Criado (despublicado) o fluxo `t3qTIPUVzNypLQiF` que pausa as campanhas das 2 contas ao somar R$ 600 de gasto no dia, e a tabela `MfpisII42eXvTWGq`; credencial ligada, leitura e pausa testadas (exec. 55971 e 55978), 6 campanhas reativadas após o teste e fluxo publicado em 11/12/2026 (seção 12) |
@@ -124,12 +125,20 @@ Caso: lead `l:1502402101776215` (+55 41 98481-8175), formulário 11:10:33 (BRT).
 - **Fator de imposto:** `tax_factor = 1,13806`, lido em 16/12/2026 da dashboard do MedNexus (<https://metrics-odr.github.io/dash-mednexus/>, JSON em `<script id="payload">`, `build.tax_factor`). Mesmo valor da Larissa. Está no nó `Definir contas e limite` (`FATOR_IMPOSTO`); se a dashboard mudar o fator, trocar lá. Limite no mesmo nó (`LIMITE_DIA_BRL`).
 - **Pausa (a cada 5 min):** lê `act_<id>/insights` (`date_preset=today`, `level=account`, fuso America/Sao_Paulo) das 2 contas, soma, multiplica pelo fator. Se `>= 300`: lista as campanhas `ACTIVE` e faz `POST /<campanha_id>` com `status=PAUSED`; grava em `gasto_dia_total` o total **com imposto**. Conjuntos e anúncios não são tocados; campanha que já estava pausada não é tocada.
 - **Reativação (0h, `America/Sao_Paulo`, timezone do workflow):** lê a tabela de histórico; para cada campanha cuja **última linha** é `pausada` ou `erro_reativacao` nos últimos 3 dias, consulta o status atual no Meta. Se `PAUSED`: `POST status=ACTIVE` e grava `reativada` (ou `erro_reativacao`, que tenta de novo na noite seguinte). Se já não está `PAUSED` (alguém mexeu): não toca e grava `reativacao_ignorada`. **Campanha pausada por outro motivo nunca entra no histórico e nunca é reativada.**
-- À 0h o `today` do Meta zera, então a rodada de pausa das 0h05 já enxerga gasto 0 e não pausa de novo.
+- ~~À 0h o `today` do Meta zera~~ **Errado** (ver 12.1): o `today` ainda devolveu o dia anterior às 00:03. Hoje o fluxo usa a data explícita e ignora linha de outro dia.
 - Fechamento do histórico de 11/12: as 6 pausas do teste de 11/12 (reativadas à mão na época) ganharam linha `reativada` em 16/12 para a reativação não agir sobre elas.
 - **Testes de 16/12/2026:** exec. 71289 (leitura com imposto, limite 1: gasto do dia ainda R$ 0, não pausou); exec. 71292 (reativação ponta a ponta: pausei à mão a campanha `120257007156670242` da CA2, registrei como `pausada`, o fluxo escolheu só ela, confirmou `PAUSED`, reativou e gravou `reativada`; leitura posterior no Meta: `ACTIVE`). A parte de **pausa** com gasto real acima do limite não foi repetida hoje (já testada em 11/12, nós inalterados).
 - Fonte do gasto: **API do Meta, não a planilha**. O total usa o gasto **da conta** (campanhas já pausadas também gastaram).
 - Limites conhecidos: (1) o Meta atrasa o relatório alguns minutos, então o gasto passa de R$ 300 antes da pausa; (2) campanha reativada à mão no mesmo dia depois do limite é pausada de novo na rodada seguinte; (3) se o fluxo ficar fora do ar à 0h, a reativação só acontece na noite seguinte (a janela de 3 dias cobre isso); (4) o fator de imposto é fixo no nó.
 - Pendência: nenhuma da parte do Eduardo (credencial ligada em 11/12/2026).
+
+### 12.1 Falha de 17/12/2026: reativou às 0h e pausou de novo às 00:03
+- Sintoma (Eduardo): campanhas pausadas pelo limite na noite de 16/12 não estavam ligadas de manhã; ele teve de ligar à mão.
+- O que aconteceu (execuções lidas): pausa às 21:13 de 16/12 (R$ 304,39 com imposto, 3 campanhas da CA2). **00:00:01 de 17/12 (exec. 74881): a reativação funcionou**, as 3 campanhas voltaram (`success: true`, linhas `reativada`). **00:03:20 (exec. 74889): o fluxo pausou as 3 de novo**, porque a CA2 ainda devolveu `date_start: 2026-12-16` com R$ 269 (R$ 306,14 com imposto) no `date_preset=today`. Às 00:08 já voltou vazio (dia novo). A última linha do histórico ficou `pausada` e nada reativa de novo até a 0h seguinte.
+- Causa: o `today` do Meta demora alguns minutos para virar o dia e devolve o dia anterior logo após a 0h. A seção 12 dizia que "a rodada das 0h05 já enxerga gasto 0": **era suposição, não estava testada**.
+- Correção (17/12/2026): nó `Buscar gasto do dia na conta` usa `time_range` com `since=until=hoje` (America/Sao_Paulo) no lugar de `date_preset`; nó `Somar gasto das duas contas` só conta linha com `date_start` igual a hoje (outra data entra como R$ 0 e aparece no detalhe como "ignorado"). Teste manual exec. 76233: `date_start: 2026-12-17`, total R$ 0,92, sem pausa.
+- **Não testado ainda com virada de dia real**: a prova é a próxima 0h (18/12). Conferir às 0h05 que as campanhas pausadas na véspera seguem ativas e que o histórico tem `reativada` sem nova `pausada`.
+- Estado em 17/12 de manhã: as 3 campanhas CA2 foram ligadas à mão pelo Eduardo. A última linha delas no histórico é `pausada` (00:03). Se ficarem ativas, a 0h de 18/12 grava `reativacao_ignorada` e não toca.
 
 ## 13. Aba Conversas com mensagens que não são de lead novo (diagnóstico de 16/12/2026)
 - Sintoma: linhas de 16/12 (1335 em diante) com "Boa tarde! Gostaria de continuar o atendimento?", "Por falta de retorno, vou finalizar o atendimento.", "Qual a sua área de atuação?", "Segue link da reunião", etc., todas com campanha `não encontrado`.
